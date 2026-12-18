@@ -1,33 +1,34 @@
 import 'package:flutter/material.dart';
 
-/// Paleta Volt Lime (Estilo Duolingo deportivo):
-/// Lienzo claro fresco (#F5F7F4), tarjetas blancas limpias (#FFFFFF),
-/// tarjeta hero en carbón profundo (#141916) y acentos verde neón deportivo
-/// (#58CC02 / #7CE81E) diseñados para motivar cada sesión.
+/// Paleta editorial moderna (sin ruido visual):
+/// Lienzo claro neutro (#F6F7F9), tarjetas blancas puras (#FFFFFF) con borde
+/// sutil (#E8EBF0), acciones primarias en carbón mate (#1E2226) y acentos
+/// orgánicos verde lima (#34C759 / #86EFAC) + ámbar (#F59E0B) alineados
+/// con la identidad real de GymBro.
 class AppColors {
   const AppColors._();
 
-  static const Color background = Color(0xFFF5F7F4);
+  static const Color background = Color(0xFFF6F7F9);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceVariant = Color(0xFFEDF2EB);
-  static const Color surfaceHighlight = Color(0xFF141916);
-  static const Color border = Color(0xFFE0E7DD);
+  static const Color surfaceVariant = Color(0xFFF1F3F6);
+  static const Color surfaceHighlight = Color(0xFF181B1F);
+  static const Color border = Color(0xFFE8EBF0);
 
-  // Tokens de acento motivadores Volt Lime
-  static const Color ink = Color(0xFF141916);
-  static const Color neonGreen = Color(0xFF58CC02);
-  static const Color neonGreenBright = Color(0xFF7CE81E);
-  static const Color neonGreenDim = Color(0xFF3E9A00);
-  static const Color neonGreenSoft = Color(0xFFEBF9DF);
+  // Tokens de acento sobrios y motivadores
+  static const Color ink = Color(0xFF1E2226);
+  static const Color neonGreen = Color(0xFF34C759);
+  static const Color neonGreenBright = Color(0xFF86EFAC);
+  static const Color neonGreenDim = Color(0xFF15803D);
+  static const Color neonGreenSoft = Color(0xFFECFDF3);
   static const Color athleticAmber = Color(0xFFF59E0B);
   static const Color electricCyan = Color(0xFF0EA5E9);
   static const Color coralRed = Color(0xFFEF4444);
 
-  static const Color textPrimary = Color(0xFF121714);
-  static const Color textSecondary = Color(0xFF55625A);
-  static const Color textMuted = Color(0xFF7E8C83);
+  static const Color textPrimary = Color(0xFF111827);
+  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color textMuted = Color(0xFF9CA3AF);
   static const Color onDarkPrimary = Color(0xFFFFFFFF);
-  static const Color onDarkSecondary = Color(0xFFA7B5AC);
+  static const Color onDarkSecondary = Color(0xFFA1A8B3);
 }
 
 class AppTheme {
@@ -35,11 +36,11 @@ class AppTheme {
 
   static ThemeData get lightTheme {
     const colorScheme = ColorScheme.light(
-      primary: AppColors.neonGreen,
+      primary: AppColors.ink,
       onPrimary: Colors.white,
-      secondary: AppColors.athleticAmber,
+      secondary: AppColors.neonGreen,
       onSecondary: Colors.white,
-      tertiary: AppColors.electricCyan,
+      tertiary: AppColors.athleticAmber,
       onTertiary: Colors.white,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
@@ -59,8 +60,8 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border, width: 1.1),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: AppColors.border, width: 1),
         ),
       ),
       appBarTheme: const AppBarTheme(
@@ -78,30 +79,30 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.neonGreen,
+          backgroundColor: AppColors.ink,
           foregroundColor: Colors.white,
           elevation: 0,
           textStyle: const TextStyle(
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             fontSize: 15,
             letterSpacing: -0.1,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.neonGreen,
+          backgroundColor: AppColors.ink,
           foregroundColor: Colors.white,
           textStyle: const TextStyle(
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             fontSize: 14,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),
@@ -112,15 +113,15 @@ class AppTheme {
           backgroundColor: AppColors.surface,
           side: const BorderSide(color: AppColors.border),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.neonGreenDim,
-          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          foregroundColor: AppColors.textPrimary,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -134,20 +135,20 @@ class AppTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.neonGreen, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.ink, width: 1.4),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.neonGreen,
+        selectedColor: AppColors.ink,
         labelStyle: const TextStyle(
           color: AppColors.textPrimary,
           fontSize: 13,
@@ -156,10 +157,10 @@ class AppTheme {
         secondaryLabelStyle: const TextStyle(
           color: Colors.white,
           fontSize: 13,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
         side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,

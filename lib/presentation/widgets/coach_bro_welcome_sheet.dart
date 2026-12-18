@@ -3,11 +3,19 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/models/coach_bro_models.dart';
 import 'coach_bro_banner.dart';
+import 'gymbro_floating_modal.dart';
 
-/// Recorrido interactivo estilo Duolingo donde GymBro se presenta y guía
-/// al usuario por la app: rutina offline con demos, variantes y nutrición IA.
+/// Recorrido interactivo donde GymBro presenta toda la app dentro de una
+/// tarjeta flotante limpia con fondo difuminado.
 class CoachBroWelcomeSheet extends StatefulWidget {
   const CoachBroWelcomeSheet({super.key});
+
+  static Future<void> show(BuildContext context) {
+    return showGymBroFloatingModal<void>(
+      context: context,
+      builder: (_) => const CoachBroWelcomeSheet(),
+    );
+  }
 
   @override
   State<CoachBroWelcomeSheet> createState() => _CoachBroWelcomeSheetState();
@@ -19,34 +27,30 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
   static const _slides = [
     (
       mood: CoachBroMood.greeting,
-      badge: 'PASO 1 DE 4',
       title: '¡Hola! Soy GymBro',
       body:
-          'Tu compañero de recomposición corporal. Te saludo, te acompaño en cada pantalla y puedes tocarme en cualquier momento para hacer check-in o pedir tips.',
-      cta: 'Siguiente',
+          'Voy a acompañarte en tu recomposición corporal. Tócame cuando quieras hacer check-in, ajustar tu sesión o pedir un consejo rápido.',
+      cta: 'Continuar',
     ),
     (
       mood: CoachBroMood.whistle,
-      badge: 'PASO 2 DE 4',
       title: 'Entreno 100% Offline + Variantes',
       body:
-          'Tu rutina de 5 días ya viene lista con mis dibujos haciendo cada ejercicio. Si una máquina está ocupada, toca "Cambiar a Variante" y sigo llevando tus marcas y descansos.',
+          'Tu plan de 5 días ya está cargado con referencias visuales. Si una máquina está ocupada, cambia a una variante y guardo tu progreso igual.',
       cta: 'Siguiente',
     ),
     (
       mood: CoachBroMood.nutrition,
-      badge: 'PASO 3 DE 4',
-      title: 'Escáner de Comidas con IA',
+      title: 'Nutrición clara, sin fricción',
       body:
-          'Toma foto o escribe tu plato: desgloso cada ingrediente y te pregunto si hay algo dudoso para clavar tus 180g diarios de proteína.',
+          'Registra tus platos por foto o texto, aclara ingredientes dudosos en un toque y vigila tus 180g de proteína diarios.',
       cta: 'Siguiente',
     ),
     (
       mood: CoachBroMood.celebrate,
-      badge: 'PASO 4 DE 4',
       title: '¡Listos para romper marcas!',
       body:
-          'Usa el botón negro "+" abajo para registrar entreno, comida o pasos al instante. ¡A darle con todo, bro!',
+          'Usa el botón "+" en la barra inferior para iniciar tu entreno, registrar una comida o sumar pasos al instante.',
       cta: '¡Empezar con GymBro!',
     ),
   ];
@@ -55,129 +59,96 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
   Widget build(BuildContext context) {
     final slide = _slides[_step];
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Indicador minimalista de pasos arriba
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Globo de diálogo estilo Duolingo encima de GymBro
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border, width: 1.4),
-              ),
-              child: AnimatedSwitcher(
+            for (var i = 0; i < _slides.length; i++)
+              AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
-                child: Column(
-                  key: ValueKey(_step),
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.neonGreen,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        slide.badge,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      slide.title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      slide.body,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13.5,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
+                margin: const EdgeInsets.symmetric(horizontal: 3.5),
+                width: i == _step ? 22 : 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: i == _step
+                      ? const Color(0xFF1E2226)
+                      : AppColors.border,
+                  borderRadius: BorderRadius.circular(99),
                 ),
               ),
-            ),
-
-            const SizedBox(height: 14),
-            CoachBroAvatar(
-              mood: slide.mood,
-              size: 152,
-              frameless: true,
-            ),
-            const SizedBox(height: 14),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < _slides.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: i == _step ? 24 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: i == _step ? AppColors.ink : AppColors.border,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  if (_step < _slides.length - 1) {
-                    setState(() => _step++);
-                  } else {
-                    Navigator.of(context).pop();
-                  }
-                },
-                child: Text(slide.cta),
-              ),
-            ),
-            if (_step < _slides.length - 1) ...[
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Saltar recorrido'),
-              ),
-            ],
           ],
         ),
-      ),
+        const SizedBox(height: 18),
+
+        // GymBro original flotando con halo suave
+        GymBroStage(
+          size: 164,
+          child: CoachBroAvatar(
+            mood: slide.mood,
+            size: 152,
+            frameless: true,
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: Column(
+            key: ValueKey(_step),
+            children: [
+              Text(
+                slide.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                slide.body,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14.5,
+                  height: 1.48,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        GymBroModalPrimaryButton(
+          label: slide.cta,
+          onPressed: () {
+            if (_step < _slides.length - 1) {
+              setState(() => _step++);
+            } else {
+              Navigator.of(context).pop();
+            }
+          },
+        ),
+        if (_step < _slides.length - 1) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textMuted,
+              textStyle: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Omitir recorrido'),
+          ),
+        ],
+      ],
     );
   }
 }

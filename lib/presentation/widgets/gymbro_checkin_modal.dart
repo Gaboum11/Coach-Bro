@@ -5,10 +5,10 @@ import '../../core/theme/app_theme.dart';
 import '../../domain/models/coach_bro_models.dart';
 import '../../domain/models/workout_models.dart';
 import 'coach_bro_banner.dart';
+import 'gymbro_floating_modal.dart';
 
-/// Modal interactivo estilo Duolingo: "Habla con GymBro".
-/// Saluda al usuario según la hora, pregunta cómo se siente hoy y responde
-/// con consejos personalizados y acciones directas.
+/// Modal flotante limpio para conversar con GymBro y recibir una
+/// recomendación según cómo te sientes hoy.
 class GymBroCheckInModal extends StatefulWidget {
   const GymBroCheckInModal({
     super.key,
@@ -27,6 +27,28 @@ class GymBroCheckInModal extends StatefulWidget {
   final VoidCallback? onOpenRoutine;
   final VoidCallback? onOpenTour;
 
+  static Future<void> show(
+    BuildContext context, {
+    RoutineDay? recommendedDay,
+    double remainingProteinG = 180,
+    VoidCallback? onStartWorkout,
+    VoidCallback? onOpenNutrition,
+    VoidCallback? onOpenRoutine,
+    VoidCallback? onOpenTour,
+  }) {
+    return showGymBroFloatingModal<void>(
+      context: context,
+      builder: (_) => GymBroCheckInModal(
+        recommendedDay: recommendedDay,
+        remainingProteinG: remainingProteinG,
+        onStartWorkout: onStartWorkout,
+        onOpenNutrition: onOpenNutrition,
+        onOpenRoutine: onOpenRoutine,
+        onOpenTour: onOpenTour,
+      ),
+    );
+  }
+
   @override
   State<GymBroCheckInModal> createState() => _GymBroCheckInModalState();
 }
@@ -36,11 +58,11 @@ enum _UserVibe { none, energized, tired, crowded }
 class _GymBroCheckInModalState extends State<GymBroCheckInModal> {
   _UserVibe _selectedVibe = _UserVibe.none;
 
-  String get _timeGreeting {
+  String get _timeTitle {
     final hour = DateTime.now().hour;
-    if (hour < 12) return '¡Buenos días, bro!';
-    if (hour < 19) return '¡Qué onda, máquina!';
-    return '¡Buenas noches, crack!';
+    if (hour < 12) return 'Buenos días, bro';
+    if (hour < 19) return '¿Cómo vamos hoy?';
+    return 'Buenas noches, crack';
   }
 
   CoachBroMood get _currentMood => switch (_selectedVibe) {
@@ -55,194 +77,132 @@ class _GymBroCheckInModalState extends State<GymBroCheckInModal> {
     final prot = widget.remainingProteinG.clamp(0, 999).toStringAsFixed(0);
     return switch (_selectedVibe) {
       _UserVibe.none =>
-        '$_timeGreeting Hoy toca $dayTitle y te faltan ${prot}g de proteína. ¿Cómo te sientes hoy?',
+        'Hoy toca $dayTitle y te faltan ${prot}g de proteína. Cuéntame cómo llegas.',
       _UserVibe.energized =>
-        '¡Esa es la actitud! Vamos a buscar +1 rep o +2.5 kg en $dayTitle. ¡Yo llevo tus marcas y tu descanso!',
+        '¡Esa es la actitud! Vamos por +1 rep o un poco más de peso en $dayTitle.',
       _UserVibe.tired =>
-        'Cero culpa, bro. Cumplir en los días pesados es lo que construye el físico. Haz tus series con buena técnica y asegura tus ${prot}g de proteína.',
+        'Cumplir en los días pesados es lo que marca la diferencia. Técnica limpia y asegura tus ${prot}g de proteína.',
       _UserVibe.crowded =>
-        '¡Cero excusas si el gym está lleno! Cada ejercicio tiene botón "Cambiar a Variante" y mis dibujos de técnica para adaptarte al instante.',
+        'Sin problema: cada ejercicio trae variantes listas en un toque para que no pierdas el ritmo.',
     };
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GymBroStage(
+          size: 148,
+          child: CoachBroAvatar(
+            mood: _currentMood,
+            size: 140,
+            frameless: true,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: Column(
+            key: ValueKey(_selectedVibe),
+            children: [
+              Text(
+                _timeTitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _speechText,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // Opciones limpias estilo iOS
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
           children: [
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(99),
-              ),
+            _VibeChip(
+              label: 'Con toda la energía',
+              selected: _selectedVibe == _UserVibe.energized,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _selectedVibe = _UserVibe.energized);
+              },
             ),
-            const SizedBox(height: 18),
-
-            // Globo de diálogo superior estilo Duolingo
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border, width: 1.4),
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                child: Column(
-                  key: ValueKey(_selectedVibe),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.neonGreen,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Text(
-                            'GYMBRO',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.7,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        if (widget.onOpenTour != null)
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                            ),
-                            onPressed: () {
-                              Navigator.of(context).pop();
-                              widget.onOpenTour?.call();
-                            },
-                            icon: const Icon(Icons.explore_outlined, size: 15),
-                            label: const Text(
-                              'Recorrido',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _speechText,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            _VibeChip(
+              label: 'Cansado pero cumplo',
+              selected: _selectedVibe == _UserVibe.tired,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _selectedVibe = _UserVibe.tired);
+              },
             ),
-
-            const SizedBox(height: 14),
-
-            // GymBro grande y sin recortes sobre lienzo blanco
-            CoachBroAvatar(
-              mood: _currentMood,
-              size: 148,
-              frameless: true,
-            ),
-
-            const SizedBox(height: 14),
-
-            // Opciones interactivas para responderle a GymBro
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                _VibeChip(
-                  label: 'Con toda la energía',
-                  icon: Icons.bolt_rounded,
-                  selected: _selectedVibe == _UserVibe.energized,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedVibe = _UserVibe.energized);
-                  },
-                ),
-                _VibeChip(
-                  label: 'Cansado pero cumplo',
-                  icon: Icons.self_improvement_rounded,
-                  selected: _selectedVibe == _UserVibe.tired,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedVibe = _UserVibe.tired);
-                  },
-                ),
-                _VibeChip(
-                  label: 'Gym lleno hoy',
-                  icon: Icons.swap_horiz_rounded,
-                  selected: _selectedVibe == _UserVibe.crowded,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedVibe = _UserVibe.crowded);
-                  },
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            // Acción principal contextual
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  switch (_selectedVibe) {
-                    case _UserVibe.tired:
-                      widget.onOpenNutrition?.call();
-                    case _UserVibe.crowded:
-                      widget.onOpenRoutine?.call();
-                    case _UserVibe.none:
-                    case _UserVibe.energized:
-                      widget.onStartWorkout?.call();
-                  }
-                },
-                icon: Icon(
-                  switch (_selectedVibe) {
-                    _UserVibe.tired => Icons.restaurant_rounded,
-                    _UserVibe.crowded => Icons.calendar_today_rounded,
-                    _UserVibe.none || _UserVibe.energized =>
-                      Icons.fitness_center_rounded,
-                  },
-                  size: 18,
-                ),
-                label: Text(
-                  switch (_selectedVibe) {
-                    _UserVibe.tired => 'Revisar mi proteína de hoy',
-                    _UserVibe.crowded => 'Ver Rutina y Variantes',
-                    _UserVibe.none || _UserVibe.energized =>
-                      '¡Vamos a entrenar!',
-                  },
-                ),
-              ),
+            _VibeChip(
+              label: 'Gym lleno hoy',
+              selected: _selectedVibe == _UserVibe.crowded,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _selectedVibe = _UserVibe.crowded);
+              },
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 22),
+
+        GymBroModalPrimaryButton(
+          label: switch (_selectedVibe) {
+            _UserVibe.tired => 'Revisar proteína de hoy',
+            _UserVibe.crowded => 'Ver Rutina y Variantes',
+            _UserVibe.none || _UserVibe.energized => 'Iniciar entreno',
+          },
+          onPressed: () {
+            Navigator.of(context).pop();
+            switch (_selectedVibe) {
+              case _UserVibe.tired:
+                widget.onOpenNutrition?.call();
+              case _UserVibe.crowded:
+                widget.onOpenRoutine?.call();
+              case _UserVibe.none:
+              case _UserVibe.energized:
+                widget.onStartWorkout?.call();
+            }
+          },
+        ),
+        if (widget.onOpenTour != null) ...[
+          const SizedBox(height: 6),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textMuted,
+              textStyle: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              widget.onOpenTour?.call();
+            },
+            child: const Text('Ver recorrido de la app'),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -250,13 +210,11 @@ class _GymBroCheckInModalState extends State<GymBroCheckInModal> {
 class _VibeChip extends StatelessWidget {
   const _VibeChip({
     required this.label,
-    required this.icon,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -266,32 +224,18 @@ class _VibeChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? AppColors.neonGreen : AppColors.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppColors.neonGreen : AppColors.border,
-          ),
+          color: selected ? const Color(0xFF1E2226) : const Color(0xFFF3F4F6),
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: selected ? Colors.white : AppColors.neonGreenDim,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: selected ? Colors.white : AppColors.textPrimary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? Colors.white : AppColors.textPrimary,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

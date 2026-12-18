@@ -4,9 +4,9 @@ import '../../core/theme/app_theme.dart';
 import '../../domain/models/coach_bro_models.dart';
 import '../../domain/models/workout_models.dart';
 import 'coach_bro_banner.dart';
+import 'gymbro_floating_modal.dart';
 
-/// Modal breve de arranque pre-entreno donde GymBro motiva al usuario antes
-/// de iniciar un día de rutina y recuerda el enfoque y el cardio finisher.
+/// Modal flotante limpio antes de arrancar un día de entrenamiento.
 class GymBroPreWorkoutModal extends StatelessWidget {
   const GymBroPreWorkoutModal({
     super.key,
@@ -15,15 +15,9 @@ class GymBroPreWorkoutModal extends StatelessWidget {
 
   final RoutineDay day;
 
-  /// Retorna `true` si el usuario confirma iniciar la sesión.
   static Future<bool> show(BuildContext context, RoutineDay day) async {
-    final result = await showModalBottomSheet<bool>(
+    final result = await showGymBroFloatingModal<bool>(
       context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
       builder: (_) => GymBroPreWorkoutModal(day: day),
     );
     return result ?? false;
@@ -31,113 +25,87 @@ class GymBroPreWorkoutModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const CoachBroAvatar(
-              mood: CoachBroMood.hype,
-              size: 136,
-              frameless: true,
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.neonGreen,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                'DÍA ${day.dayNumber} · ${day.exercises.length} EJERCICIOS',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.7,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              day.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '¡Listo para romperla, bro! Te mostraré tu marca anterior en cada ejercicio y mis dibujos de técnica. Si una máquina está ocupada, cambia de variante en 1 toque.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13.5,
-                height: 1.4,
-              ),
-            ),
-            if (day.cardioFinisher != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.local_fire_department_rounded,
-                      size: 18,
-                      color: AppColors.ink,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Finisher: ${day.cardioFinisher!}',
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => Navigator.of(context).pop(true),
-                icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                label: const Text('¡Vamos con todo!'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Ahora no'),
-            ),
-          ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const GymBroStage(
+          size: 148,
+          child: CoachBroAvatar(
+            mood: CoachBroMood.hype,
+            size: 140,
+            frameless: true,
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+        Text(
+          day.title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${day.exercises.length} ejercicios listos. Te mostraré tu marca anterior en cada uno y podrás cambiar de variante en un toque.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 14,
+            height: 1.45,
+          ),
+        ),
+        if (day.cardioFinisher != null) ...[
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF6F7F9),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.directions_run_rounded,
+                  size: 18,
+                  color: AppColors.textPrimary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Cardio final: ${day.cardioFinisher!}',
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 22),
+        GymBroModalPrimaryButton(
+          label: 'Comenzar sesión',
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.textMuted,
+            textStyle: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Ahora no'),
+        ),
+      ],
     );
   }
 }

@@ -16,6 +16,7 @@ import '../providers/workout_providers.dart';
 import '../widgets/coach_bro_banner.dart';
 import '../widgets/coach_bro_welcome_sheet.dart';
 import '../widgets/floating_rest_timer.dart';
+import '../widgets/gymbro_floating_modal.dart';
 
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
@@ -43,15 +44,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (seen == '1' || !mounted) return;
     await db.setSetting(_tourSeenKey, '1');
     if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => const CoachBroWelcomeSheet(),
-    );
+    await CoachBroWelcomeSheet.show(context);
   }
 
   @override
@@ -90,60 +83,45 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   void _openQuickActionSheet(BuildContext context) {
     HapticFeedback.lightImpact();
-    showModalBottomSheet<void>(
+    showGymBroFloatingModal<void>(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Row(
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(99),
+              CoachBroAvatar(
+                mood: CoachBroMood.hype,
+                size: 58,
+                frameless: true,
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '¿Qué registramos hoy?',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Acceso rápido para tu sesión y macros.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              const Row(
-                children: [
-                  CoachBroAvatar(
-                    mood: CoachBroMood.hype,
-                    size: 52,
-                    accentColor: AppColors.ink,
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '¿Qué registramos, bro?',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        Text(
-                          'GymBro está listo para llevar tus números.',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            ],
+          ),
               const SizedBox(height: 18),
               _QuickActionTile(
                 icon: Icons.fitness_center_rounded,
@@ -204,8 +182,6 @@ class _MainShellState extends ConsumerState<MainShell> {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }
@@ -255,15 +231,15 @@ class _MinimalBottomBar extends StatelessWidget {
                   child: GestureDetector(
                     onTap: onCenterPlusTap,
                     child: Container(
-                      width: 52,
-                      height: 52,
+                      width: 50,
+                      height: 50,
                       decoration: BoxDecoration(
-                        color: AppColors.neonGreen,
+                        color: AppColors.ink,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.neonGreen.withValues(alpha: 0.34),
-                            blurRadius: 14,
+                            color: Colors.black.withValues(alpha: 0.16),
+                            blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
                         ],

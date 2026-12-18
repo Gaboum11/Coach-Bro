@@ -296,15 +296,12 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     ref.read(coachBroInteractionProvider.notifier).announceVariantSwitch(null);
 
     if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => CoachBroCelebrationDialog(
-        routineTitle: routineTitle,
-        completedSets: completedSets,
-        totalSets: totalSets,
-        cardioCompleted: cardioDone,
-      ),
+    await CoachBroCelebrationDialog.show(
+      context,
+      routineTitle: routineTitle,
+      completedSets: completedSets,
+      totalSets: totalSets,
+      cardioCompleted: cardioDone,
     );
 
     if (!context.mounted) return;

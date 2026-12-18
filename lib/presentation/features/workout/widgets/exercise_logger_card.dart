@@ -87,21 +87,12 @@ class _ExerciseLoggerCardState extends State<ExerciseLoggerCard> {
   }
 
   void _openExerciseDemoModal() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(28),
-        ),
-      ),
-      builder: (_) => GymBroExerciseModal(
-        exercise: widget.exercise,
-        selectedVariant: widget.selectedVariant,
-        onOpenVariants:
-            widget.exercise.variants.isNotEmpty ? _openVariantSheet : null,
-      ),
+    GymBroExerciseModal.show(
+      context,
+      exercise: widget.exercise,
+      selectedVariant: widget.selectedVariant,
+      onOpenVariants:
+          widget.exercise.variants.isNotEmpty ? _openVariantSheet : null,
     );
   }
 

@@ -111,14 +111,14 @@ void main() {
     );
 
     expect(find.text('¡Hola! Soy GymBro'), findsOneWidget);
-    await tester.tap(find.text('Siguiente'));
+    await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Entreno 100% Offline + Variantes'), findsOneWidget);
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Escáner de Comidas con IA'), findsOneWidget);
+    expect(find.text('Nutrición clara, sin fricción'), findsOneWidget);
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
 
@@ -199,7 +199,6 @@ void main() {
       ),
     );
 
-    expect(find.text('GYMBRO'), findsOneWidget);
     expect(find.text('Con toda la energía'), findsOneWidget);
 
     await tester.tap(find.text('Gym lleno hoy'));
@@ -234,7 +233,7 @@ void main() {
     );
 
     expect(find.text('Press de Banca (Barra/Mancuernas)'), findsOneWidget);
-    expect(find.text('TIP DE GYMBRO'), findsOneWidget);
+    expect(find.text('Técnica clave'), findsOneWidget);
     expect(find.text('Controla la bajada 2 segundos.'), findsOneWidget);
   });
 }

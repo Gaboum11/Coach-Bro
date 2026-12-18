@@ -487,15 +487,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _openWelcomeTour(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => const CoachBroWelcomeSheet(),
-    );
+    CoachBroWelcomeSheet.show(context);
   }
 
   void _openCheckInModal(
@@ -503,39 +495,32 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     required RoutineDay? recommendedDay,
     required double remainingProteinG,
   }) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => GymBroCheckInModal(
-        recommendedDay: recommendedDay,
-        remainingProteinG: remainingProteinG,
-        onStartWorkout: () async {
-          final active = ref.read(activeWorkoutProvider);
-          final targetDay = active.hasActiveSession
-              ? active.routineDay
-              : recommendedDay;
-          if (targetDay == null) return;
-          if (!active.hasActiveSession) {
-            await ref
-                .read(activeWorkoutProvider.notifier)
-                .startOrResumeDay(targetDay);
-          }
-          if (context.mounted) {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const ActiveWorkoutScreen(),
-              ),
-            );
-          }
-        },
-        onOpenNutrition: () => widget.onNavigateToTab(2),
-        onOpenRoutine: () => widget.onNavigateToTab(1),
-        onOpenTour: () => _openWelcomeTour(context),
-      ),
+    GymBroCheckInModal.show(
+      context,
+      recommendedDay: recommendedDay,
+      remainingProteinG: remainingProteinG,
+      onStartWorkout: () async {
+        final active = ref.read(activeWorkoutProvider);
+        final targetDay = active.hasActiveSession
+            ? active.routineDay
+            : recommendedDay;
+        if (targetDay == null) return;
+        if (!active.hasActiveSession) {
+          await ref
+              .read(activeWorkoutProvider.notifier)
+              .startOrResumeDay(targetDay);
+        }
+        if (context.mounted) {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ActiveWorkoutScreen(),
+            ),
+          );
+        }
+      },
+      onOpenNutrition: () => widget.onNavigateToTab(2),
+      onOpenRoutine: () => widget.onNavigateToTab(1),
+      onOpenTour: () => _openWelcomeTour(context),
     );
   }
 
@@ -783,10 +768,10 @@ class _TodayHeroBlackCard extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.neonGreenBright,
-                foregroundColor: const Color(0xFF0F1A06),
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.ink,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
