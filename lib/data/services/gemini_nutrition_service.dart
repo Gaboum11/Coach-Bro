@@ -35,9 +35,11 @@ class GeminiNutritionService {
     String? apiKey,
     String? modelName,
     http.Client? httpClient,
+    Future<String?> Function()? apiKeyResolver,
   }) : _apiKey = (apiKey ?? AppConfig.geminiApiKey).trim(),
        _modelName = (modelName ?? AppConfig.geminiModel).trim(),
-       _httpClient = httpClient ?? http.Client();
+       _httpClient = httpClient ?? http.Client(),
+       _apiKeyResolver = apiKeyResolver;
 
   static final Uri _interactionsEndpoint = Uri.parse(
     'https://generativelanguage.googleapis.com/v1/interactions',
@@ -46,6 +48,7 @@ class GeminiNutritionService {
   final String _apiKey;
   final String _modelName;
   final http.Client _httpClient;
+  final Future<String?> Function()? _apiKeyResolver;
 
   bool get isConfigured => _apiKey.isNotEmpty;
 
@@ -237,11 +240,16 @@ Recalcula los macros exactos de los ítems dudosos manteniendo los ítems confir
     required List<Map<String, dynamic>> input,
     String? previousInteractionId,
   }) async {
-    if (_apiKey.isEmpty) {
+    var resolvedKey = _apiKey;
+    if (resolvedKey.isEmpty && _apiKeyResolver != null) {
+      resolvedKey = (await _apiKeyResolver())?.trim() ?? '';
+    }
+
+    if (resolvedKey.isEmpty) {
       throw const NutritionAiException(
         type: NutritionAiErrorType.missingApiKey,
         message:
-            'No se configuró GEMINI_API_KEY. Ejecuta la app con --dart-define=GEMINI_API_KEY=TU_CLAVE o registra ingredientes manualmente en modo offline.',
+            'No hay API Key de Gemini configurada. Toca el ícono de llave (🔑) en Nutrición para guardarla en tu celular o registra tu comida en modo offline.',
       );
     }
 
@@ -268,7 +276,7 @@ Recalcula los macros exactos de los ítems dudosos manteniendo los ítems confir
             _interactionsEndpoint,
             headers: {
               'Content-Type': 'application/json',
-              'x-goog-api-key': _apiKey,
+              'x-goog-api-key': resolvedKey,
             },
             body: jsonEncode(payload),
           )

@@ -11,7 +11,7 @@ class AppDatabase {
   AppDatabase({this.customPath});
 
   static const String dbName = 'gymrat_tracker.db';
-  static const int dbVersion = 1;
+  static const int dbVersion = 2;
 
   final String? customPath;
   Database? _database;
@@ -45,6 +45,46 @@ class AppDatabase {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _onCreate,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createSettingsTable(db);
+        }
+      },
+    );
+  }
+
+  Future<void> _createSettingsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<String?> getSetting(String key) async {
+    final db = await database;
+    final rows = await db.query(
+      'app_settings',
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    final db = await database;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      await db.delete('app_settings', where: 'key = ?', whereArgs: [key]);
+      return;
+    }
+    await db.insert(
+      'app_settings',
+      {'key': key, 'value': trimmed},
+      conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
@@ -203,6 +243,7 @@ class AppDatabase {
       'CREATE INDEX idx_meal_items_meal_id ON meal_items(meal_id)',
     );
 
+    await _createSettingsTable(db);
     await _seedInitialData(db);
   }
 

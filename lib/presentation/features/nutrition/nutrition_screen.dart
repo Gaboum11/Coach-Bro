@@ -8,6 +8,7 @@ import '../../../core/utils/date_utils.dart';
 import '../../../domain/models/coach_bro_models.dart';
 import '../../../domain/models/nutrition_models.dart';
 import '../../providers/coach_bro_providers.dart';
+import '../../providers/database_provider.dart';
 import '../../providers/nutrition_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/macro_progress_ring.dart';
@@ -28,6 +29,11 @@ class NutritionScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Nutrición IA'),
         actions: [
+          IconButton(
+            tooltip: 'Configurar API Key de Gemini',
+            icon: const Icon(Icons.key_rounded),
+            onPressed: () => _openApiKeyDialog(context, ref),
+          ),
           IconButton(
             tooltip: 'Configurar metas diarias',
             icon: const Icon(Icons.tune_rounded),
@@ -244,6 +250,60 @@ class NutritionScreen extends ConsumerWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MealScanScreen(initialMealType: mealType),
+      ),
+    );
+  }
+
+  Future<void> _openApiKeyDialog(BuildContext context, WidgetRef ref) async {
+    final db = ref.read(appDatabaseProvider);
+    final existing = await db.getSetting('gemini_api_key') ?? '';
+    final ctrl = TextEditingController(text: existing);
+
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('API Key de Gemini'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Se guarda localmente en tu teléfono (SQLite) para analizar tus fotos de comidas con gemini-3.5-flash-lite.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Clave de Google AI Studio',
+                hintText: 'AQ. ...',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              await db.setSetting('gemini_api_key', ctrl.text.trim());
+              if (ctx.mounted) Navigator.of(ctx).pop();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('API Key de Gemini guardada en tu dispositivo.'),
+                  ),
+                );
+              }
+            },
+            child: const Text('Guardar'),
+          ),
+        ],
       ),
     );
   }

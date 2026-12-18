@@ -31,7 +31,10 @@ final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
 });
 
 final geminiNutritionServiceProvider = Provider<GeminiNutritionService>((ref) {
-  return GeminiNutritionService();
+  final db = ref.watch(appDatabaseProvider);
+  return GeminiNutritionService(
+    apiKeyResolver: () => db.getSetting('gemini_api_key'),
+  );
 });
 
 final imageStorageServiceProvider = Provider<ImageStorageService>((ref) {
