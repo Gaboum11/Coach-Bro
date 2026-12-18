@@ -82,21 +82,55 @@ extension GymEquipmentX on GymEquipment {
   };
 }
 
+/// Nivel de actividad diaria FUERA del gimnasio (NEAT).
+/// Separarlo de los días de pesas evita la sobreestimación clásica de 400-600 kcal.
+enum DailyActivityLevel { sedentary, light, active, veryActive }
+
+extension DailyActivityLevelX on DailyActivityLevel {
+  String get label => switch (this) {
+    DailyActivityLevel.sedentary => 'Sedentario',
+    DailyActivityLevel.light => 'Ligero',
+    DailyActivityLevel.active => 'Activo',
+    DailyActivityLevel.veryActive => 'Muy activo',
+  };
+
+  String get subtitle => switch (this) {
+    DailyActivityLevel.sedentary => 'Sentado / estudio (<5k pasos)',
+    DailyActivityLevel.light => 'Caminatas leves (5k-8k pasos)',
+    DailyActivityLevel.active => 'De pie / 8k-12k pasos',
+    DailyActivityLevel.veryActive => 'Trabajo físico (>12k pasos)',
+  };
+
+  /// Factor base de estilo de vida (TEF ~10% + NEAT diario, sin contar el gym).
+  double get lifestyleFactor => switch (this) {
+    DailyActivityLevel.sedentary => 1.15,
+    DailyActivityLevel.light => 1.25,
+    DailyActivityLevel.active => 1.38,
+    DailyActivityLevel.veryActive => 1.52,
+  };
+}
+
 class NutritionPlanResult {
   const NutritionPlanResult({
     required this.bmr,
     required this.tdee,
+    required this.avgGymKcalPerDay,
+    required this.calorieDelta,
     required this.goals,
     required this.coachSummary,
   });
 
   final int bmr;
   final int tdee;
+  final int avgGymKcalPerDay;
+  final int calorieDelta;
   final NutritionGoals goals;
   final String coachSummary;
 }
 
-/// Calculadora nutricional basada en Mifflin-St Jeor + evidencia de hipertrofia.
+/// Calculadora nutricional basada en Mifflin-St Jeor + gasto por componentes:
+/// TDEE = (TMB × factor NEAT/TEF diario) + promedio diario real de pesas.
+/// Así se evita duplicar calorías o inflar el gasto en personas que estudian/trabajan sentadas.
 class NutritionPlanCalculator {
   const NutritionPlanCalculator._();
 
@@ -107,12 +141,14 @@ class NutritionPlanCalculator {
     required UserSex sex,
     required int daysPerWeek,
     required FitnessGoal goal,
+    DailyActivityLevel activityLevel = DailyActivityLevel.sedentary,
   }) {
     final safeAge = age.clamp(14, 85);
     final safeHeight = heightCm.clamp(130.0, 225.0);
     final safeWeight = weightKg.clamp(40.0, 200.0);
-    final safeDays = daysPerWeek.clamp(2, 7);
+    final safeDays = daysPerWeek.clamp(0, 7);
 
+    // 1. Tasa Metabólica Basal (Mifflin-St Jeor) — gasto en reposo absoluto.
     final rawBmr =
         (10.0 * safeWeight) +
         (6.25 * safeHeight) -
@@ -120,37 +156,52 @@ class NutritionPlanCalculator {
         (sex == UserSex.male ? 5.0 : -161.0);
     final bmr = rawBmr.round();
 
-    final activityFactor = switch (safeDays) {
-      <= 2 => 1.35,
-      3 => 1.42,
-      4 => 1.50,
-      5 => 1.58,
-      _ => 1.66,
-    };
-    final tdee = (bmr * activityFactor).round();
+    // 2. Gasto diario base (TMB + efecto térmico de alimentos + NEAT fuera del gym).
+    final lifestyleBaseline = bmr * activityLevel.lifestyleFactor;
 
-    final rawCalories = switch (goal) {
-      FitnessGoal.recomp => tdee - 200,
-      FitnessGoal.cut => tdee - 450,
-      FitnessGoal.bulk => tdee + 250,
-    };
-    final caloriesGoal = rawCalories.clamp(1400, 4500);
+    // 3. Gasto promedio diario de entrenamiento de fuerza (~3.5 kcal/kg por sesión de 60 min).
+    final avgGymKcalPerDay = ((safeWeight * 3.5 * safeDays) / 7.0).round();
 
+    final tdee = (lifestyleBaseline + avgGymKcalPerDay).round();
+
+    // 4. Ajuste porcentual basado en evidencia:
+    // - Recomposición: -15% (déficit moderado para perder grasa y ganar/retener músculo)
+    // - Definición:    -20% (déficit sólido sostenible sin perder masa magra)
+    // - Volumen:       +10% (superávit limpio para hipertrofia)
+    final targetMultiplier = switch (goal) {
+      FitnessGoal.recomp => 0.85,
+      FitnessGoal.cut => 0.80,
+      FitnessGoal.bulk => 1.10,
+    };
+    final minSafeCalories = sex == UserSex.male ? 1500 : 1250;
+    final caloriesGoal = (tdee * targetMultiplier)
+        .round()
+        .clamp(minSafeCalories, 4500);
+    final actualDelta = caloriesGoal - tdee;
+
+    // 5. Macros calibrados para cuadrar exactamente con caloriesGoal.
+    // Para pesos altos, anclamos proteína a un rango efectivo (1.8-2.0 g/kg, máx 220g).
     final proteinMultiplier = switch (goal) {
-      FitnessGoal.recomp => 2.0,
-      FitnessGoal.cut => 2.1,
-      FitnessGoal.bulk => 1.85,
+      FitnessGoal.recomp => 1.9,
+      FitnessGoal.cut => 2.0,
+      FitnessGoal.bulk => 1.8,
     };
     final proteinGoalG = (safeWeight * proteinMultiplier)
-        .clamp(90.0, 240.0)
+        .clamp(90.0, 220.0)
         .roundToDouble();
 
-    final fatGoalG = (safeWeight * 0.8).clamp(45.0, 110.0).roundToDouble();
-
-    final remainingKcal =
+    var fatGoalG = (safeWeight * 0.75).clamp(45.0, 95.0).roundToDouble();
+    var remainingKcal =
         caloriesGoal - (proteinGoalG * 4.0) - (fatGoalG * 9.0);
+
+    // Si los carbohidratos quedarían muy bajos, reducimos grasa suavemente al mínimo saludable.
+    if (remainingKcal < 240) {
+      fatGoalG = (safeWeight * 0.6).clamp(40.0, 75.0).roundToDouble();
+      remainingKcal = caloriesGoal - (proteinGoalG * 4.0) - (fatGoalG * 9.0);
+    }
+
     final carbsGoalG = (remainingKcal / 4.0)
-        .clamp(60.0, 600.0)
+        .clamp(50.0, 600.0)
         .roundToDouble();
 
     final goals = NutritionGoals(
@@ -161,18 +212,21 @@ class NutritionPlanCalculator {
       dailyStepsGoal: goal.dailyStepsGoal,
     );
 
+    final deltaLabel = actualDelta >= 0 ? '+$actualDelta' : '$actualDelta';
     final coachSummary = switch (goal) {
       FitnessGoal.recomp =>
-        'Déficit suave (-200 kcal sobre tu gasto de $tdee kcal) con ${proteinGoalG.toInt()}g de proteína para recomponer sin perder fuerza.',
+        'Reposo $bmr kcal · Gasto total $tdee kcal ($deltaLabel kcal/día, -15%) con ${proteinGoalG.toInt()}g de proteína.',
       FitnessGoal.cut =>
-        'Déficit enfocado (-450 kcal sobre $tdee kcal) y proteína alta (${proteinGoalG.toInt()}g) para blindar tu masa muscular.',
+        'Reposo $bmr kcal · Gasto total $tdee kcal ($deltaLabel kcal/día, -20%) para bajar grasa protegiendo músculo.',
       FitnessGoal.bulk =>
-        'Superávit limpio (+250 kcal sobre $tdee kcal) con ${carbsGoalG.toInt()}g de carbohidratos para rendir al máximo en cada serie.',
+        'Reposo $bmr kcal · Gasto total $tdee kcal ($deltaLabel kcal/día, +10%) para crecer limpio sin exceso de grasa.',
     };
 
     return NutritionPlanResult(
       bmr: bmr,
       tdee: tdee,
+      avgGymKcalPerDay: avgGymKcalPerDay,
+      calorieDelta: actualDelta,
       goals: goals,
       coachSummary: coachSummary,
     );
@@ -436,6 +490,7 @@ class UserOnboardingResult {
     required this.weightKg,
     required this.sex,
     required this.daysPerWeek,
+    required this.activityLevel,
     required this.goal,
     required this.availableEquipment,
     required this.nutritionPlan,
@@ -448,6 +503,7 @@ class UserOnboardingResult {
   final double weightKg;
   final UserSex sex;
   final int daysPerWeek;
+  final DailyActivityLevel activityLevel;
   final FitnessGoal goal;
   final Set<GymEquipment> availableEquipment;
   final NutritionPlanResult nutritionPlan;

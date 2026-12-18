@@ -131,6 +131,7 @@ void main() {
       expect(find.text('Cuéntame sobre ti'), findsOneWidget);
       await tester.tap(find.text('4 días'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Calcular mis macros'));
       await tester.tap(find.text('Calcular mis macros'));
       await tester.pumpAndSettle();
 
@@ -159,6 +160,46 @@ void main() {
       expect(completedResult!.routineResult.template.daysPerWeek, 4);
       expect(completedResult!.routineResult.adaptedExercisesCount, greaterThan(0));
       expect(completedResult!.nutritionPlan.goals.proteinGoalG, greaterThan(150));
+    },
+  );
+
+  test(
+    'NutritionPlanCalculator uses component-based TDEE without overestimating sedentary lifters',
+    () {
+      // Hombre 94 kg, 175 cm, 24 años, 5 días de gym, vida diaria sedentaria:
+      // BMR ≈ 1919 kcal, TDEE ≈ 1919*1.15 + 235 ≈ 2442 kcal (NO 3030+)
+      final recomp = NutritionPlanCalculator.calculate(
+        age: 24,
+        heightCm: 175,
+        weightKg: 94,
+        sex: UserSex.male,
+        daysPerWeek: 5,
+        goal: FitnessGoal.recomp,
+        activityLevel: DailyActivityLevel.sedentary,
+      );
+      expect(recomp.bmr, inInclusiveRange(1900, 1940));
+      expect(recomp.tdee, inInclusiveRange(2350, 2550));
+      expect(recomp.goals.caloriesGoal, inInclusiveRange(1950, 2200));
+      expect(recomp.calorieDelta, lessThan(-250));
+
+      final cut = NutritionPlanCalculator.calculate(
+        age: 24,
+        heightCm: 175,
+        weightKg: 94,
+        sex: UserSex.male,
+        daysPerWeek: 5,
+        goal: FitnessGoal.cut,
+        activityLevel: DailyActivityLevel.sedentary,
+      );
+      expect(cut.goals.caloriesGoal, lessThan(recomp.goals.caloriesGoal));
+      expect(cut.goals.caloriesGoal, inInclusiveRange(1850, 2050));
+
+      // Verificar que los macros cuadren aproximadamente con la meta calórica
+      final macroKcal =
+          (cut.goals.proteinGoalG * 4) +
+          (cut.goals.carbsGoalG * 4) +
+          (cut.goals.fatGoalG * 9);
+      expect((macroKcal - cut.goals.caloriesGoal).abs(), lessThan(40));
     },
   );
 

@@ -96,6 +96,7 @@ class RoutineDaySyncController {
     await db.setSetting('user_sex', result.sex.name);
     await db.setSetting('user_goal', result.goal.name);
     await db.setSetting('user_days_per_week', '${result.daysPerWeek}');
+    await db.setSetting('user_activity_level', result.activityLevel.name);
 
     await _ref
         .read(nutritionControllerProvider)

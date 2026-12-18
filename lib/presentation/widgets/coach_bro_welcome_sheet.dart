@@ -60,6 +60,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
   double _heightCm = 175;
   late double _weightKg;
   int _daysPerWeek = 5;
+  DailyActivityLevel _activityLevel = DailyActivityLevel.sedentary;
   FitnessGoal _goal = FitnessGoal.recomp;
   final Set<GymEquipment> _selectedEquipment = GymEquipment.values.toSet();
   late int _selectedDay;
@@ -79,6 +80,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
     sex: _sex,
     daysPerWeek: _daysPerWeek,
     goal: _goal,
+    activityLevel: _activityLevel,
   );
 
   PersonalizedRoutineResult get _routineResult =>
@@ -100,6 +102,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
         weightKg: _weightKg,
         sex: _sex,
         daysPerWeek: _daysPerWeek,
+        activityLevel: _activityLevel,
         goal: _goal,
         availableEquipment: Set<GymEquipment>.from(_selectedEquipment),
         nutritionPlan: _nutritionPlan,
@@ -367,6 +370,81 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                     label: '$days días',
                     selected: _daysPerWeek == days,
                     onTap: () => setState(() => _daysPerWeek = days),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // Nivel de actividad diaria fuera del gym (NEAT)
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Tu actividad diaria fuera del gym',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 7,
+          mainAxisSpacing: 7,
+          childAspectRatio: 2.45,
+          children: [
+            for (final level in DailyActivityLevel.values)
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _activityLevel = level);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _activityLevel == level
+                        ? const Color(0xFF1E2226)
+                        : const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        level.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _activityLevel == level
+                              ? Colors.white
+                              : AppColors.textPrimary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        level.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _activityLevel == level
+                              ? Colors.white70
+                              : AppColors.textMuted,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
