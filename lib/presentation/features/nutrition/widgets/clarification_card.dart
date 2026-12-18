@@ -149,8 +149,8 @@ class _ClarificationCardState extends State<ClarificationCard> {
             width: double.infinity,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.athleticAmber,
-                foregroundColor: const Color(0xFF1A1000),
+                backgroundColor: AppColors.ink,
+                foregroundColor: Colors.white,
               ),
               onPressed:
                   widget.isRefining ? null : widget.onSubmitClarifications,
@@ -160,7 +160,7 @@ class _ClarificationCardState extends State<ClarificationCard> {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFF1A1000),
+                        color: Colors.white,
                       ),
                     )
                   : const Icon(Icons.refresh_rounded, size: 18),

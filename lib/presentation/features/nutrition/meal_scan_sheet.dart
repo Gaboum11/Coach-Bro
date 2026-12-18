@@ -216,7 +216,7 @@ class _MealScanScreenState extends ConsumerState<MealScanScreen> {
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.2,
-                          color: Color(0xFF0A0D00),
+                          color: Colors.white,
                         ),
                       )
                     : const Icon(Icons.auto_awesome_rounded),

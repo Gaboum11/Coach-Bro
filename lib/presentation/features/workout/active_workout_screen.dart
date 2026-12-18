@@ -103,7 +103,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                 }),
                 foregroundColor: WidgetStateProperty.resolveWith((states) {
                   return states.contains(WidgetState.selected)
-                      ? const Color(0xFF0A0D00)
+                      ? Colors.white
                       : AppColors.textSecondary;
                 }),
               ),
@@ -189,8 +189,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                   Card(
                     child: CheckboxListTile(
                       value: state.cardioCompleted,
-                      activeColor: AppColors.athleticAmber,
-                      checkColor: const Color(0xFF1A1000),
+                      activeColor: AppColors.ink,
+                      checkColor: Colors.white,
                       title: const Text(
                         'Finisher Cardio',
                         style: TextStyle(

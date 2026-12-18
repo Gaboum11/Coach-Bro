@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,20 +7,23 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/unit_converter.dart';
 import '../../../domain/models/coach_bro_models.dart';
+import '../../../domain/models/nutrition_models.dart';
+import '../../../domain/models/progress_models.dart';
+import '../../../domain/models/workout_models.dart';
 import '../../providers/coach_bro_providers.dart';
 import '../../providers/nutrition_providers.dart';
 import '../../providers/progress_providers.dart';
 import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/coach_bro_welcome_sheet.dart';
-import '../../widgets/macro_progress_ring.dart';
 import '../../widgets/section_header.dart';
 import '../nutrition/meal_scan_sheet.dart';
 import '../workout/active_workout_screen.dart';
 
-/// Pantalla de inicio ("Hoy"): Coach Bro interactivo, entrenamiento recomendado,
-/// anillo de proteína y calorías, registro rápido de peso corporal y pasos diarios.
-class DashboardScreen extends ConsumerWidget {
+/// Pantalla de inicio ("Hoy") inspirada en estética minimalista blanco y negro:
+/// Header limpio con GymBro, Tarjeta Hero negra ("Actividad de Hoy"),
+/// globo interactivo de GymBro, selector horizontal de días y métricas diarias.
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({
     super.key,
     required this.onNavigateToTab,
@@ -27,7 +32,15 @@ class DashboardScreen extends ConsumerWidget {
   final ValueChanged<int> onNavigateToTab;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  int? _selectedPreviewDayId;
+
+  @override
+  Widget build(BuildContext context) {
+    final daysAsync = ref.watch(routineDaysProvider);
     final recommendedAsync = ref.watch(recommendedRoutineDayProvider);
     final activeState = ref.watch(activeWorkoutProvider);
     final nutritionAsync = ref.watch(dailyNutritionProvider);
@@ -36,329 +49,234 @@ class DashboardScreen extends ConsumerWidget {
     final stepsAsync = ref.watch(todayStepsProvider);
     final coachInteraction = ref.watch(coachBroInteractionProvider);
 
+    final recommendedDay = recommendedAsync.asData?.value;
+    final nutrition = nutritionAsync.asData?.value;
+    final steps = stepsAsync.asData?.value;
+
     final coachMessage = CoachBroDialogueEngine.forDashboard(
-      recommendedDay: recommendedAsync.asData?.value,
+      recommendedDay: recommendedDay,
       hasActiveWorkout: activeState.hasActiveSession,
       activeCompletedSets: activeState.completedSetsCount,
       activeTotalSets: activeState.totalSetsCount,
-      nutrition: nutritionAsync.asData?.value,
-      steps: stepsAsync.asData?.value,
+      nutrition: nutrition,
+      steps: steps,
       tapCycle: coachInteraction.dashboardTapCount,
     );
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        toolbarHeight: 68,
+        titleSpacing: 16,
+        title: Row(
           children: [
-            const Text('GymRat Tracker'),
-            Text(
-              AppDateUtils.formatFriendlyDate(DateTime.now()),
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
+            CoachBroAvatar(
+              mood: CoachBroMood.greeting,
+              size: 42,
+              accentColor: AppColors.ink,
+              onTap: () => _openWelcomeTour(context),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'GymRat Tracker',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                Text(
+                  AppDateUtils.formatFriendlyDate(DateTime.now()),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: IconButton(
-              tooltip: 'Recorrido con Coach Bro',
-              onPressed: () {
-                showModalBottomSheet<void>(
-                  context: context,
-                  backgroundColor: AppColors.surface,
-                  isScrollControlled: true,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(24),
-                    ),
+            padding: const EdgeInsets.only(right: 16),
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MealScanScreen(),
                   ),
-                  builder: (_) => const CoachBroWelcomeSheet(),
                 );
               },
-              icon: const CoachBroAvatar(
-                mood: CoachBroMood.greeting,
-                size: 34,
-                animate: false,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const Icon(
+                  Icons.camera_alt_outlined,
+                  color: AppColors.ink,
+                  size: 20,
+                ),
               ),
             ),
           ),
         ],
       ),
       body: RefreshIndicator(
+        color: AppColors.ink,
         onRefresh: () async {
+          ref.invalidate(routineDaysProvider);
           ref.invalidate(recommendedRoutineDayProvider);
           ref.invalidate(dailyNutritionProvider);
           ref.invalidate(latestBodyWeightProvider);
           ref.invalidate(todayStepsProvider);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
           children: [
-            // 0. Coach Bro interactivo estilo Duolingo
-            CoachBroBanner(
-              coachMessage: coachMessage,
-              onPoke: () =>
-                  ref.read(coachBroInteractionProvider.notifier).pokeDashboard(),
+            // 1. Tarjeta Hero Negra ("Actividad de Hoy") estilo Pinterest B&W
+            _TodayHeroBlackCard(
+              recommendedDay: recommendedDay,
+              activeState: activeState,
+              nutrition: nutrition,
+              steps: steps,
+              onStartOrResume: () async {
+                final targetDay = activeState.hasActiveSession
+                    ? activeState.routineDay!
+                    : recommendedDay;
+                if (targetDay == null) return;
+                if (!activeState.hasActiveSession) {
+                  await ref
+                      .read(activeWorkoutProvider.notifier)
+                      .startOrResumeDay(targetDay);
+                }
+                if (context.mounted) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ActiveWorkoutScreen(),
+                    ),
+                  );
+                }
+              },
             ),
+
             const SizedBox(height: 16),
 
-            // 1. Tarjeta de Entrenamiento de Hoy
-            recommendedAsync.when(
-              loading: () => const _LoadingCard(),
-              error: (e, _) => Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text('Error cargando rutina: $e'),
-                ),
-              ),
-              data: (day) {
-                final isResuming = activeState.hasActiveSession;
-                final displayTitle = isResuming
-                    ? activeState.routineDay!.title
-                    : day.title;
-                final displayFocus = isResuming
-                    ? '${activeState.completedSetsCount}/${activeState.totalSetsCount} series completadas'
-                    : day.focus;
-
-                return Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColors.surfaceHighlight,
-                        AppColors.surface,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isResuming
-                          ? AppColors.athleticAmber
-                          : AppColors.neonGreen.withValues(alpha: 0.7),
-                      width: 1.4,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: (isResuming
-                                      ? AppColors.athleticAmber
-                                      : AppColors.neonGreen)
-                                  .withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              isResuming
-                                  ? 'ENTRENAMIENTO EN CURSO'
-                                  : 'ENTRENO DE HOY',
-                              style: TextStyle(
-                                color: isResuming
-                                    ? AppColors.athleticAmber
-                                    : AppColors.neonGreen,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: () => onNavigateToTab(1),
-                            child: const Text('Ver plan'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        displayTitle,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        displayFocus,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
-                        ),
-                      ),
-                      if (day.cardioFinisher != null && !isResuming) ...[
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.local_fire_department_rounded,
-                              size: 16,
-                              color: AppColors.athleticAmber,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                day.cardioFinisher!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.athleticAmber,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () async {
-                            if (!isResuming) {
-                              await ref
-                                  .read(activeWorkoutProvider.notifier)
-                                  .startOrResumeDay(day);
-                            }
-                            if (context.mounted) {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const ActiveWorkoutScreen(),
-                                ),
-                              );
-                            }
-                          },
-                          icon: Icon(
-                            isResuming
-                                ? Icons.play_arrow_rounded
-                                : Icons.fitness_center_rounded,
-                          ),
-                          label: Text(
-                            isResuming ? 'Reanudar Entreno' : 'Iniciar Entreno',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+            // 2. GymBro interactivo estilo Duolingo
+            CoachBroBanner(
+              coachMessage: coachMessage,
+              onPoke: () => ref
+                  .read(coachBroInteractionProvider.notifier)
+                  .pokeDashboard(),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
 
-            // 2. Anillo de Proteína del Día y Calorías
-            const SectionHeader(
-              title: 'Proteína y Calorías Hoy',
-              subtitle: 'Recomposición corporal · Meta 180g proteína',
+            // 3. Selector horizontal de días ("Categorías" estilo Pinterest)
+            SectionHeader(
+              title: 'Tu Plan de 5 Días',
+              trailing: TextButton(
+                onPressed: () => widget.onNavigateToTab(1),
+                child: const Text('Ver todo'),
+              ),
             ),
             const SizedBox(height: 10),
-            nutritionAsync.when(
+            daysAsync.when(
               loading: () => const _LoadingCard(),
-              error: (e, _) => Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text('Error: $e'),
-                ),
-              ),
-              data: (summary) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            MacroProgressRing(
-                              consumedProteinG: summary.totalProteinG,
-                              goalProteinG: summary.goals.proteinGoalG,
-                              size: 106,
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${summary.totalCalories} / ${summary.goals.caloriesGoal} kcal',
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Carbs: ${summary.totalCarbsG.toStringAsFixed(0)}g / ${summary.goals.carbsGoalG.toStringAsFixed(0)}g',
-                                    style: const TextStyle(
-                                      color: AppColors.electricCyan,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'Grasas: ${summary.totalFatG.toStringAsFixed(0)}g / ${summary.goals.fatGoalG.toStringAsFixed(0)}g',
-                                    style: const TextStyle(
-                                      color: AppColors.athleticAmber,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  FilledButton.tonalIcon(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: AppColors.neonGreen
-                                          .withValues(alpha: 0.16),
-                                      foregroundColor: AppColors.neonGreen,
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                    onPressed: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) =>
-                                              const MealScanScreen(),
-                                        ),
-                                      );
-                                    },
-                                    icon: const Icon(
-                                      Icons.camera_alt_rounded,
-                                      size: 16,
-                                    ),
-                                    label: const Text('Escanear Comida'),
-                                  ),
-                                ],
+              error: (e, _) => Text('Error: $e'),
+              data: (days) {
+                if (days.isEmpty) return const SizedBox.shrink();
+                final activeId =
+                    _selectedPreviewDayId ?? recommendedDay?.id ?? days.first.id;
+                final previewDay = days.firstWhere(
+                  (d) => d.id == activeId,
+                  orElse: () => days.first,
+                );
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      height: 40,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: days.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final day = days[index];
+                          final selected = day.id == previewDay.id;
+                          return GestureDetector(
+                            onTap: () =>
+                                setState(() => _selectedPreviewDayId = day.id),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? AppColors.ink
+                                    : AppColors.surface,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: selected
+                                      ? AppColors.ink
+                                      : AppColors.border,
+                                ),
+                              ),
+                              child: Text(
+                                'Día ${day.dayNumber}',
+                                style: TextStyle(
+                                  color: selected
+                                      ? Colors.white
+                                      : AppColors.textPrimary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ],
+                          );
+                        },
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    _RoutinePreviewCard(
+                      day: previewDay,
+                      isRecommended: previewDay.id == recommendedDay?.id,
+                      onStart: () async {
+                        await ref
+                            .read(activeWorkoutProvider.notifier)
+                            .startOrResumeDay(previewDay);
+                        if (context.mounted) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ActiveWorkoutScreen(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ],
                 );
               },
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 22),
 
-            // 3. Peso Corporal + Pasos Diarios
+            // 4. Seguimiento Diario (Peso Corporal y Pasos)
             SectionHeader(
               title: 'Seguimiento Diario',
               trailing: TextButton(
-                onPressed: () => onNavigateToTab(3),
+                onPressed: () => widget.onNavigateToTab(3),
                 child: const Text('Gráficas y PRs'),
               ),
             ),
@@ -368,7 +286,7 @@ class DashboardScreen extends ConsumerWidget {
                 Expanded(
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       child: weightAsync.when(
                         loading: () => const SizedBox(
                           height: 92,
@@ -385,15 +303,15 @@ class DashboardScreen extends ConsumerWidget {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              const Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.monitor_weight_outlined,
-                                    color: AppColors.electricCyan,
+                                    color: AppColors.ink,
                                     size: 18,
                                   ),
-                                  const SizedBox(width: 6),
-                                  const Text(
+                                  SizedBox(width: 6),
+                                  Text(
                                     'Peso',
                                     style: TextStyle(
                                       color: AppColors.textSecondary,
@@ -403,13 +321,14 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 10),
                               Text(
                                 '${displayVal.toStringAsFixed(1)} ${weightUnit.label}',
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w900,
+                                  fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -420,7 +339,7 @@ class DashboardScreen extends ConsumerWidget {
                                   fontSize: 11,
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
                               SizedBox(
                                 width: double.infinity,
                                 child: OutlinedButton(
@@ -429,7 +348,7 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                   onPressed: () =>
                                       _showQuickWeightDialog(context, ref, kg),
-                                  child: const Text('Registrar peso'),
+                                  child: const Text('Registrar'),
                                 ),
                               ),
                             ],
@@ -443,7 +362,7 @@ class DashboardScreen extends ConsumerWidget {
                 Expanded(
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       child: stepsAsync.when(
                         loading: () => const SizedBox(
                           height: 92,
@@ -458,7 +377,7 @@ class DashboardScreen extends ConsumerWidget {
                                 children: [
                                   Icon(
                                     Icons.directions_walk_rounded,
-                                    color: AppColors.athleticAmber,
+                                    color: AppColors.ink,
                                     size: 18,
                                   ),
                                   SizedBox(width: 6),
@@ -472,16 +391,17 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 10),
                               Text(
                                 '${entry.steps}',
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w900,
+                                  fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 6),
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(99),
                                 child: LinearProgressIndicator(
@@ -490,11 +410,11 @@ class DashboardScreen extends ConsumerWidget {
                                   backgroundColor: AppColors.surfaceVariant,
                                   valueColor:
                                       const AlwaysStoppedAnimation<Color>(
-                                        AppColors.athleticAmber,
+                                        AppColors.ink,
                                       ),
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 10),
                               Row(
                                 children: [
                                   Expanded(
@@ -538,6 +458,18 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  void _openWelcomeTour(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => const CoachBroWelcomeSheet(),
     );
   }
 
@@ -606,7 +538,9 @@ class DashboardScreen extends ConsumerWidget {
               onPressed: () async {
                 final val = double.tryParse(ctrl.text.replaceAll(',', '.'));
                 if (val == null || val <= 0) return;
-                ref.read(weightDisplayUnitProvider.notifier).setUnit(selectedUnit);
+                ref
+                    .read(weightDisplayUnitProvider.notifier)
+                    .setUnit(selectedUnit);
                 await ref
                     .read(progressControllerProvider)
                     .logWeight(value: val, unit: selectedUnit);
@@ -659,6 +593,413 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
+class _TodayHeroBlackCard extends StatelessWidget {
+  const _TodayHeroBlackCard({
+    required this.recommendedDay,
+    required this.activeState,
+    required this.nutrition,
+    required this.steps,
+    required this.onStartOrResume,
+  });
+
+  final RoutineDay? recommendedDay;
+  final ActiveWorkoutState activeState;
+  final DailyNutritionSummary? nutrition;
+  final DailyStepsEntry? steps;
+  final VoidCallback onStartOrResume;
+
+  @override
+  Widget build(BuildContext context) {
+    final isResuming = activeState.hasActiveSession;
+    final dayTitle = isResuming
+        ? activeState.routineDay!.title
+        : (recommendedDay?.title ?? 'Cargando rutina...');
+
+    final consumedProt = nutrition?.totalProteinG ?? 0;
+    final goalProt = nutrition?.goals.proteinGoalG ?? 180;
+    final protRatio = goalProt <= 0
+        ? 0.0
+        : (consumedProt / goalProt).clamp(0.0, 1.0);
+
+    final calories = nutrition?.totalCalories ?? 0;
+    final calGoal = nutrition?.goals.caloriesGoal ?? 2350;
+    final calRatio = calGoal <= 0 ? 0.0 : (calories / calGoal).clamp(0.0, 1.0);
+
+    final stepsCount = steps?.steps ?? 0;
+    final stepsGoal = steps?.goal ?? 10000;
+    final stepsRatio = stepsGoal <= 0
+        ? 0.0
+        : (stepsCount / stepsGoal).clamp(0.0, 1.0);
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHighlight,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isResuming ? 'Entreno en curso' : 'Actividad de Hoy',
+                      style: const TextStyle(
+                        color: AppColors.onDarkSecondary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      dayTitle,
+                      style: const TextStyle(
+                        color: AppColors.onDarkPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.4,
+                        height: 1.15,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              _DarkCardRing(
+                progress: protRatio,
+                topText: '${consumedProt.toStringAsFixed(0)}g',
+                bottomText: 'de ${goalProt.toStringAsFixed(0)}g',
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: _HeroMetric(
+                  value: '$calories kcal',
+                  label: 'Calorías',
+                  progress: calRatio,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _HeroMetric(
+                  value: '${consumedProt.toStringAsFixed(0)} g',
+                  label: 'Proteína',
+                  progress: protRatio,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _HeroMetric(
+                  value: '$stepsCount',
+                  label: 'Pasos',
+                  progress: stepsRatio,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.ink,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              onPressed: onStartOrResume,
+              icon: Icon(
+                isResuming
+                    ? Icons.play_arrow_rounded
+                    : Icons.fitness_center_rounded,
+                size: 19,
+              ),
+              label: Text(
+                isResuming ? 'Reanudar Entreno' : 'Iniciar Entreno',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DarkCardRing extends StatelessWidget {
+  const _DarkCardRing({
+    required this.progress,
+    required this.topText,
+    required this.bottomText,
+  });
+
+  final double progress;
+  final String topText;
+  final String bottomText;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 74,
+      height: 74,
+      child: CustomPaint(
+        painter: _HeroRingPainter(progress: progress),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                topText,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  height: 1.0,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                bottomText,
+                style: const TextStyle(
+                  color: AppColors.onDarkSecondary,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroRingPainter extends CustomPainter {
+  _HeroRingPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - 6) / 2;
+
+    final trackPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.16)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6;
+
+    final progressPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, trackPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * progress,
+      false,
+      progressPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroRingPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+class _HeroMetric extends StatelessWidget {
+  const _HeroMetric({
+    required this.value,
+    required this.label,
+    required this.progress,
+  });
+
+  final String value;
+  final String label;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.onDarkSecondary,
+            fontSize: 11,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: progress.clamp(0.05, 1.0),
+            minHeight: 3.5,
+            backgroundColor: Colors.white.withValues(alpha: 0.16),
+            valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RoutinePreviewCard extends StatelessWidget {
+  const _RoutinePreviewCard({
+    required this.day,
+    required this.isRecommended,
+    required this.onStart,
+  });
+
+  final RoutineDay day;
+  final bool isRecommended;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalSets = day.exercises.fold<int>(0, (s, e) => s + e.targetSets);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (isRecommended)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceVariant,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'RECOMENDADO HOY',
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      Text(
+                        day.title,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        day.focus,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                  onPressed: onStart,
+                  child: const Text('Entrenar'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Divider(height: 1),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${day.exercises.length} ejercicios',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '$totalSets series objetivo',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  day.cardioFinisher != null ? '+ Cardio' : 'Solo pesas',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _LoadingCard extends StatelessWidget {
   const _LoadingCard();
 
@@ -666,7 +1007,7 @@ class _LoadingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Card(
       child: SizedBox(
-        height: 120,
+        height: 110,
         child: Center(child: CircularProgressIndicator()),
       ),
     );

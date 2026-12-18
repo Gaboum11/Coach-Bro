@@ -112,9 +112,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                     width: i == _step ? 24 : 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: i == _step
-                          ? AppColors.neonGreen
-                          : AppColors.surfaceHighlight,
+                      color: i == _step ? AppColors.ink : AppColors.border,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),

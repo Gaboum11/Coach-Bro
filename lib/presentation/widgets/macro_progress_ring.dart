@@ -30,8 +30,8 @@ class MacroProgressRing extends StatelessWidget {
       child: CustomPaint(
         painter: _RingPainter(
           progress: ratio,
-          trackColor: AppColors.surfaceHighlight,
-          progressColor: reached ? AppColors.neonGreen : AppColors.athleticAmber,
+          trackColor: AppColors.surfaceVariant,
+          progressColor: AppColors.ink,
           strokeWidth: 7.5,
         ),
         child: Center(

@@ -51,7 +51,7 @@ class ProgressScreen extends ConsumerWidget {
                 ),
                 foregroundColor: WidgetStateProperty.resolveWith(
                   (s) => s.contains(WidgetState.selected)
-                      ? const Color(0xFF0A0D00)
+                      ? Colors.white
                       : AppColors.textSecondary,
                 ),
               ),

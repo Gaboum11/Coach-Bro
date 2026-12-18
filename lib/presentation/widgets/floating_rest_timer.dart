@@ -19,20 +19,17 @@ class FloatingRestTimer extends ConsumerWidget {
     if (!timer.isActive) return const SizedBox.shrink();
 
     final notifier = ref.read(restTimerProvider.notifier);
-    final accent =
-        timer.justFinished ? AppColors.athleticAmber : AppColors.neonGreen;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surfaceHighlight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: accent.withValues(alpha: 0.7), width: 1.4),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 16,
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
@@ -47,7 +44,7 @@ class FloatingRestTimer extends ConsumerWidget {
                     ? CoachBroMood.whistle
                     : CoachBroMood.thumbsUp,
                 size: 46,
-                accentColor: accent,
+                accentColor: Colors.white,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -57,9 +54,9 @@ class FloatingRestTimer extends ConsumerWidget {
                     Text(
                       timer.justFinished
                           ? '¡PEEP! ¡A darle a la siguiente serie!'
-                          : 'Coach Bro: Respira y recupera',
-                      style: TextStyle(
-                        color: accent,
+                          : 'GymBro: Respira y recupera',
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
@@ -70,7 +67,7 @@ class FloatingRestTimer extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: AppColors.onDarkSecondary,
                           fontSize: 12,
                         ),
                       ),
@@ -79,11 +76,11 @@ class FloatingRestTimer extends ConsumerWidget {
               ),
               Text(
                 AppDateUtils.formatDuration(timer.remainingSeconds),
-                style: TextStyle(
-                  color: accent,
+                style: const TextStyle(
+                  color: Colors.white,
                   fontSize: 24,
                   fontWeight: FontWeight.w900,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(width: 6),
@@ -94,13 +91,16 @@ class FloatingRestTimer extends ConsumerWidget {
                   timer.isPaused
                       ? Icons.play_arrow_rounded
                       : Icons.pause_rounded,
-                  color: AppColors.textPrimary,
+                  color: Colors.white,
                 ),
               ),
               IconButton(
                 tooltip: 'Cerrar temporizador',
                 onPressed: notifier.dismiss,
-                icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.onDarkSecondary,
+                ),
               ),
             ],
           ),
@@ -109,9 +109,9 @@ class FloatingRestTimer extends ConsumerWidget {
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
               value: timer.justFinished ? 1.0 : timer.progress,
-              minHeight: 5,
-              backgroundColor: AppColors.surface,
-              valueColor: AlwaysStoppedAnimation<Color>(accent),
+              minHeight: 4,
+              backgroundColor: Colors.white.withValues(alpha: 0.16),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
             ),
           ),
           const SizedBox(height: 8),
@@ -128,7 +128,7 @@ class FloatingRestTimer extends ConsumerWidget {
               const Spacer(),
               TextButton.icon(
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
+                  foregroundColor: Colors.white,
                   visualDensity: VisualDensity.compact,
                 ),
                 onPressed: () => notifier.addSeconds(15),
@@ -158,24 +158,19 @@ class _PresetPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(999),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.neonGreen.withValues(alpha: 0.2)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected ? AppColors.neonGreen : AppColors.border,
-          ),
+          color: selected ? Colors.white : Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: selected ? AppColors.neonGreen : AppColors.textSecondary,
+            color: selected ? AppColors.ink : Colors.white,
           ),
         ),
       ),

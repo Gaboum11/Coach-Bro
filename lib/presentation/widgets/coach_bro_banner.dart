@@ -83,16 +83,16 @@ class _CoachBroAvatarState extends State<CoachBroAvatar>
           width: widget.size,
           height: widget.size,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: const Color(0xFF0C0C0E),
             shape: BoxShape.circle,
             border: Border.all(
-              color: widget.accentColor.withValues(alpha: 0.75),
+              color: widget.accentColor,
               width: 2.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: widget.accentColor.withValues(alpha: 0.22),
-                blurRadius: 14,
+                color: Colors.black.withValues(alpha: 0.14),
+                blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
             ],
@@ -106,7 +106,7 @@ class _CoachBroAvatarState extends State<CoachBroAvatar>
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => Icon(
                   Icons.fitness_center_rounded,
-                  color: widget.accentColor,
+                  color: Colors.white,
                   size: widget.size * 0.45,
                 ),
               ),
@@ -118,7 +118,7 @@ class _CoachBroAvatarState extends State<CoachBroAvatar>
   }
 }
 
-/// Banner interactivo estilo Duolingo: Coach Bro + globo de diálogo contextual.
+/// Banner interactivo estilo Duolingo: GymBro + globo de diálogo contextual.
 /// Al tocarlo rebota y rota tips/ánimos del coach.
 class CoachBroBanner extends StatelessWidget {
   const CoachBroBanner({
@@ -136,22 +136,17 @@ class CoachBroBanner extends StatelessWidget {
   final VoidCallback? onAction;
   final bool compact;
 
-  Color get _accent => switch (coachMessage.mood) {
-    CoachBroMood.celebrate ||
-    CoachBroMood.whistle => AppColors.athleticAmber,
-    CoachBroMood.nutrition => AppColors.electricCyan,
-    _ => coachMessage.isHighlight
-        ? AppColors.athleticAmber
-        : AppColors.neonGreen,
-  };
+  Color get _accent => coachMessage.isHighlight
+      ? AppColors.ink
+      : AppColors.athleticAmber;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final avatarSize = compact
-            ? 58.0
-            : (constraints.maxWidth < 360 ? 64.0 : 76.0);
+            ? 56.0
+            : (constraints.maxWidth < 360 ? 62.0 : 72.0);
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -163,12 +158,14 @@ class CoachBroBanner extends StatelessWidget {
               onTap: onPoke,
             ),
             const SizedBox(width: 8),
-            // Punta del globo de diálogo apuntando a Coach Bro
+            // Punta del globo de diálogo apuntando a GymBro
             CustomPaint(
               size: const Size(8, 14),
               painter: _SpeechTailPainter(
-                fillColor: AppColors.surfaceVariant,
-                borderColor: _accent.withValues(alpha: 0.55),
+                fillColor: AppColors.surface,
+                borderColor: coachMessage.isHighlight
+                    ? AppColors.ink
+                    : AppColors.border,
               ),
             ),
             Expanded(
@@ -176,15 +173,17 @@ class CoachBroBanner extends StatelessWidget {
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: onPoke,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                   child: Container(
-                    padding: EdgeInsets.all(compact ? 11 : 13),
+                    padding: EdgeInsets.all(compact ? 12 : 14),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(16),
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: _accent.withValues(alpha: 0.55),
-                        width: 1.2,
+                        color: coachMessage.isHighlight
+                            ? AppColors.ink
+                            : AppColors.border,
+                        width: coachMessage.isHighlight ? 1.4 : 1,
                       ),
                     ),
                     child: AnimatedSwitcher(
@@ -199,20 +198,24 @@ class CoachBroBanner extends StatelessWidget {
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
+                                  horizontal: 8,
+                                  vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: _accent.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: coachMessage.isHighlight
+                                      ? AppColors.ink
+                                      : AppColors.surfaceVariant,
+                                  borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
                                   coachMessage.badge,
                                   style: TextStyle(
-                                    color: _accent,
+                                    color: coachMessage.isHighlight
+                                        ? Colors.white
+                                        : AppColors.ink,
                                     fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.6,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
                                   ),
                                 ),
                               ),
@@ -239,24 +242,18 @@ class CoachBroBanner extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             coachMessage.message,
-                            style: TextStyle(
-                              color: AppColors.textPrimary.withValues(
-                                alpha: 0.92,
-                              ),
-                              fontSize: compact ? 12 : 12.8,
-                              height: 1.35,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12.5,
+                              height: 1.38,
                             ),
                           ),
                           if (actionLabel != null && onAction != null) ...[
                             const SizedBox(height: 8),
                             Align(
                               alignment: Alignment.centerLeft,
-                              child: FilledButton.tonal(
+                              child: FilledButton(
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: _accent.withValues(
-                                    alpha: 0.18,
-                                  ),
-                                  foregroundColor: _accent,
                                   visualDensity: VisualDensity.compact,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -268,7 +265,7 @@ class CoachBroBanner extends StatelessWidget {
                                   actionLabel!,
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),

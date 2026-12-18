@@ -9,6 +9,8 @@ import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
 import 'active_workout_screen.dart';
 
+/// Pantalla de Rutina ("Plan Diario") inspirada en el timeline minimalista
+/// de la referencia de Pinterest: franja semanal superior + timeline de 5 días.
 class RoutineOverviewScreen extends ConsumerWidget {
   const RoutineOverviewScreen({super.key});
 
@@ -27,17 +29,17 @@ class RoutineOverviewScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Rutina 5 Días'),
+        title: const Text('Plan de 5 Días'),
         actions: [
           if (activeState.hasActiveSession)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: 14),
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.athleticAmber,
-                  foregroundColor: const Color(0xFF1A1000),
+                  backgroundColor: AppColors.ink,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
+                    horizontal: 14,
                     vertical: 8,
                   ),
                 ),
@@ -54,32 +56,39 @@ class RoutineOverviewScreen extends ConsumerWidget {
         data: (days) {
           final recommendedId = recommendedAsync.asData?.value.id;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
             children: [
+              // Franja semanal minimalista (estilo Pinterest "Daily Plan")
+              const _WeeklyCalendarStrip(),
+              const SizedBox(height: 16),
+
+              // GymBro interactivo
               CoachBroBanner(
                 coachMessage: coachMessage,
                 compact: true,
-                onPoke: () =>
-                    ref.read(coachBroInteractionProvider.notifier).pokeRoutine(),
+                onPoke: () => ref
+                    .read(coachBroInteractionProvider.notifier)
+                    .pokeRoutine(),
               ),
-              const SizedBox(height: 14),
-              for (final day in days) ...[
-                _RoutineDayCard(
-                  day: day,
-                  isRecommended: day.id == recommendedId,
-                  isRunning: activeState.routineDay?.id == day.id &&
+              const SizedBox(height: 18),
+
+              // Timeline vertical con los 5 días
+              for (var i = 0; i < days.length; i++)
+                _TimelineRoutineItem(
+                  day: days[i],
+                  isRecommended: days[i].id == recommendedId,
+                  isRunning: activeState.routineDay?.id == days[i].id &&
                       activeState.hasActiveSession,
+                  isLast: i == days.length - 1,
                   onStart: () async {
                     await ref
                         .read(activeWorkoutProvider.notifier)
-                        .startOrResumeDay(day);
+                        .startOrResumeDay(days[i]);
                     if (context.mounted) {
                       _openActiveWorkout(context);
                     }
                   },
                 ),
-                const SizedBox(height: 14),
-              ],
             ],
           );
         },
@@ -94,160 +103,291 @@ class RoutineOverviewScreen extends ConsumerWidget {
   }
 }
 
-class _RoutineDayCard extends StatelessWidget {
-  const _RoutineDayCard({
+class _WeeklyCalendarStrip extends StatelessWidget {
+  const _WeeklyCalendarStrip();
+
+  static const _dayLetters = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final monday = now.subtract(Duration(days: now.weekday - 1));
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (var i = 0; i < 7; i++)
+            Builder(
+              builder: (_) {
+                final date = monday.add(Duration(days: i));
+                final isToday = date.day == now.day &&
+                    date.month == now.month &&
+                    date.year == now.year;
+                return Container(
+                  width: 40,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isToday ? AppColors.ink : Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        _dayLetters[i],
+                        style: TextStyle(
+                          color: isToday
+                              ? Colors.white.withValues(alpha: 0.72)
+                              : AppColors.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        '${date.day}',
+                        style: TextStyle(
+                          color:
+                              isToday ? Colors.white : AppColors.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimelineRoutineItem extends StatelessWidget {
+  const _TimelineRoutineItem({
     required this.day,
     required this.isRecommended,
     required this.isRunning,
+    required this.isLast,
     required this.onStart,
   });
 
   final RoutineDay day;
   final bool isRecommended;
   final bool isRunning;
+  final bool isLast;
   final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = isRunning
-        ? AppColors.athleticAmber
-        : isRecommended
-            ? AppColors.neonGreen
-            : AppColors.border;
+    final totalSets = day.exercises.fold<int>(0, (s, e) => s + e.targetSets);
+    final highlighted = isRunning || isRecommended;
 
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: borderColor, width: isRecommended ? 1.4 : 1),
-      ),
-      child: ExpansionTile(
-        initiallyExpanded: isRecommended || isRunning,
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                day.title,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Columna izquierda de timeline
+          SizedBox(
+            width: 34,
+            child: Column(
+              children: [
+                const SizedBox(height: 14),
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: highlighted ? AppColors.ink : AppColors.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: highlighted ? AppColors.ink : AppColors.border,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${day.dayNumber}',
+                      style: TextStyle(
+                        color: highlighted
+                            ? Colors.white
+                            : AppColors.textSecondary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            if (isRunning)
-              _Pill(label: 'EN CURSO', color: AppColors.athleticAmber)
-            else if (isRecommended)
-              _Pill(label: 'TOCA HOY', color: AppColors.neonGreen),
-          ],
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            '${day.focus} • ${day.exercises.length} bloques',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 1.5,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: AppColors.border,
+                    ),
+                  ),
+              ],
             ),
           ),
-        ),
-        children: [
-          for (final ex in day.exercises) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 2),
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: AppColors.neonGreen,
-                      shape: BoxShape.circle,
-                    ),
+          const SizedBox(width: 10),
+          // Tarjeta derecha del día
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(
+                    color: highlighted ? AppColors.ink : AppColors.border,
+                    width: highlighted ? 1.4 : 1,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          ex.name,
+                ),
+                child: ExpansionTile(
+                  initiallyExpanded: highlighted,
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          day.title,
                           style: const TextStyle(
                             color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
                           ),
                         ),
-                        Text(
-                          '${ex.targetSets} × ${ex.targetReps}  •  Descanso ${ex.restSeconds}s',
-                          style: const TextStyle(
-                            color: AppColors.neonGreen,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (ex.variants.isNotEmpty)
-                          Text(
-                            'Variantes: ${ex.variants.map((v) => v.name).join(' / ')}',
-                            style: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                      ],
-                    ),
+                      ),
+                      if (isRunning)
+                        const _StatusPill(label: 'EN CURSO', solid: true)
+                      else if (isRecommended)
+                        const _StatusPill(label: 'HOY', solid: true),
+                    ],
                   ),
-                ],
-              ),
-            ),
-          ],
-          if (day.cardioFinisher != null) ...[
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.athleticAmber.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.athleticAmber.withValues(alpha: 0.4),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.local_fire_department_rounded,
-                    color: AppColors.athleticAmber,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'Finisher Cardio: ${day.cardioFinisher}',
+                      '${day.exercises.length} bloques · $totalSets series${day.cardioFinisher != null ? ' · + Cardio' : ''}',
                       style: const TextStyle(
-                        color: AppColors.textPrimary,
+                        color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-          ],
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: onStart,
-              icon: Icon(
-                isRunning ? Icons.play_arrow_rounded : Icons.fitness_center,
-              ),
-              label: Text(
-                isRunning ? 'Continuar Entrenamiento' : 'Iniciar ${day.title}',
+                  children: [
+                    for (final ex in day.exercises) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              margin: const EdgeInsets.only(top: 6),
+                              width: 5,
+                              height: 5,
+                              decoration: const BoxDecoration(
+                                color: AppColors.ink,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    ex.name,
+                                    style: const TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${ex.targetSets} × ${ex.targetReps}  •  Descanso ${ex.restSeconds}s',
+                                    style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (ex.variants.isNotEmpty)
+                                    Text(
+                                      'Variantes: ${ex.variants.map((v) => v.name).join(' / ')}',
+                                      style: const TextStyle(
+                                        color: AppColors.textMuted,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (day.cardioFinisher != null) ...[
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceVariant,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.local_fire_department_rounded,
+                              color: AppColors.ink,
+                              size: 17,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Finisher Cardio: ${day.cardioFinisher}',
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: onStart,
+                        icon: Icon(
+                          isRunning
+                              ? Icons.play_arrow_rounded
+                              : Icons.fitness_center_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          isRunning
+                              ? 'Continuar Entrenamiento'
+                              : 'Iniciar ${day.title}',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -257,26 +397,27 @@ class _RoutineDayCard extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.color});
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, this.solid = false});
 
   final String label;
-  final Color color;
+  final bool solid;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(6),
+        color: solid ? AppColors.ink : AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
-          fontSize: 10,
+          color: solid ? Colors.white : AppColors.textPrimary,
+          fontSize: 9.5,
           fontWeight: FontWeight.w800,
+          letterSpacing: 0.4,
         ),
       ),
     );
