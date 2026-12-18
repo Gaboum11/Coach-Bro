@@ -24,6 +24,129 @@ extension CoachBroMoodX on CoachBroMood {
   };
 }
 
+/// Mapea cualquier ejercicio o variante de la rutina de 5 días a su
+/// ilustración de referencia con GymBro ejecutando el movimiento.
+class CoachBroExerciseArt {
+  const CoachBroExerciseArt._();
+
+  static String assetForExercise(String exerciseName) {
+    final n = exerciseName.toLowerCase();
+
+    // Core / Abdomen
+    if (n.contains('core') ||
+        n.contains('plancha') ||
+        n.contains('rueda') ||
+        n.contains('woodchopper') ||
+        n.contains('abdominal') ||
+        n.contains('piernas colgado')) {
+      return 'assets/coach_bro/exercises/ex_core.png';
+    }
+
+    // Hombros y Trapecio (revisar antes de press de pecho)
+    if (n.contains('militar') ||
+        n.contains('hombro') ||
+        n.contains('laterales') ||
+        n.contains('pájaros') ||
+        n.contains('pajaros') ||
+        n.contains('face pull') ||
+        n.contains('peck deck invertido') ||
+        n.contains('trapecio') ||
+        n.contains('encogimientos') ||
+        n.contains('mentón') ||
+        n.contains('menton')) {
+      return 'assets/coach_bro/exercises/ex_shoulders.png';
+    }
+
+    // Brazos (Bíceps y Tríceps)
+    if (n.contains('curl') ||
+        n.contains('bíceps') ||
+        n.contains('biceps') ||
+        n.contains('tríceps') ||
+        n.contains('triceps') ||
+        n.contains('francés') ||
+        n.contains('frances') ||
+        n.contains('patada en polea') ||
+        n.contains('copa')) {
+      // Nota: "Sentadilla Copa" es pierna, se maneja si contiene sentadilla
+      if (!n.contains('sentadilla')) {
+        return 'assets/coach_bro/exercises/ex_arms.png';
+      }
+    }
+
+    // Peso muerto / Cadena posterior / Femoral / Gemelos
+    if (n.contains('peso muerto') ||
+        n.contains('rumano') ||
+        n.contains('buenos días') ||
+        n.contains('buenos dias') ||
+        n.contains('hiperextensiones') ||
+        n.contains('femoral') ||
+        n.contains('talones') ||
+        n.contains('gemelos')) {
+      return 'assets/coach_bro/exercises/ex_deadlift.png';
+    }
+
+    // Pierna dominante de rodilla (Sentadilla, Prensa, Zancadas, Cuádriceps)
+    if (n.contains('sentadilla') ||
+        n.contains('hack') ||
+        n.contains('prensa') ||
+        n.contains('búlgara') ||
+        n.contains('bulgara') ||
+        n.contains('zancadas') ||
+        n.contains('cuádriceps') ||
+        n.contains('cuadriceps')) {
+      return 'assets/coach_bro/exercises/ex_squat.png';
+    }
+
+    // Espalda - Tracción horizontal (Remos)
+    if (n.contains('remo')) {
+      return 'assets/coach_bro/exercises/ex_row.png';
+    }
+
+    // Espalda - Tracción vertical (Jalón, Dominadas, Pull-over)
+    if (n.contains('jalón') ||
+        n.contains('jalon') ||
+        n.contains('dominadas') ||
+        n.contains('pull-over') ||
+        n.contains('pullover')) {
+      return 'assets/coach_bro/exercises/ex_pulldown.png';
+    }
+
+    // Pecho (Press de banca, Inclinado, Fondos, Aperturas, Peck Deck)
+    if (n.contains('press') ||
+        n.contains('banca') ||
+        n.contains('fondos') ||
+        n.contains('aperturas') ||
+        n.contains('peck deck')) {
+      return 'assets/coach_bro/exercises/ex_bench.png';
+    }
+
+    return 'assets/coach_bro/exercises/ex_bench.png';
+  }
+
+  static String cueForExercise(String exerciseName) {
+    final asset = assetForExercise(exerciseName);
+    return switch (asset) {
+      'assets/coach_bro/exercises/ex_bench.png' =>
+        'Retrae escápulas, pies firmes en el piso y controla la bajada 2-3s antes de empujar.',
+      'assets/coach_bro/exercises/ex_pulldown.png' =>
+        'Tira con los codos hacia tus costillas sin balancearte y aguanta 1s apretando el dorsal.',
+      'assets/coach_bro/exercises/ex_row.png' =>
+        'Espalda neutra, lleva el peso hacia la cadera y junta los omóplatos arriba.',
+      'assets/coach_bro/exercises/ex_arms.png' =>
+        'Codos pegados al torso sin columpiar la espalda. Prioriza el recorrido completo y el bombeo.',
+      'assets/coach_bro/exercises/ex_squat.png' =>
+        'Respira profundo al core, rodillas alineadas con la punta del pie y sube con potencia.',
+      'assets/coach_bro/exercises/ex_deadlift.png' =>
+        'Empuja la cadera atrás manteniendo la espalda recta y siente el estiramiento en isquios.',
+      'assets/coach_bro/exercises/ex_shoulders.png' =>
+        'Core firme para no arquear la espalda baja. En laterales, sube controlado sin encoger trapecio.',
+      'assets/coach_bro/exercises/ex_core.png' =>
+        'Aprieta abdomen y glúteos en retroversión pélvica. Calidad de tensión sobre velocidad.',
+      _ => 'Mantén la técnica limpia, respira controlado y busca mejorar tu marca anterior.',
+    };
+  }
+}
+
 class CoachBroMessage {
   const CoachBroMessage({
     required this.mood,

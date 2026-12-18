@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/unit_converter.dart';
+import '../../../../domain/models/coach_bro_models.dart';
 import '../../../../domain/models/workout_models.dart';
 import '../../../providers/workout_providers.dart';
+import '../../../widgets/gymbro_exercise_modal.dart';
 import 'variant_selector_sheet.dart';
 
 class ExerciseLoggerCard extends StatefulWidget {
@@ -67,11 +69,48 @@ class _ExerciseLoggerCardState extends State<ExerciseLoggerCard> {
     super.dispose();
   }
 
+  void _openVariantSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
+      ),
+      builder: (_) => VariantSelectorSheet(
+        exercise: widget.exercise,
+        selectedVariant: widget.selectedVariant,
+        onSelected: widget.onVariantChanged,
+      ),
+    );
+  }
+
+  void _openExerciseDemoModal() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
+      ),
+      builder: (_) => GymBroExerciseModal(
+        exercise: widget.exercise,
+        selectedVariant: widget.selectedVariant,
+        onOpenVariants:
+            widget.exercise.variants.isNotEmpty ? _openVariantSheet : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeName = widget.selectedVariant?.name ?? widget.exercise.name;
     final usingVariant = widget.selectedVariant != null;
     final completedCount = widget.sets.where((s) => s.completed).length;
+    final exerciseAsset = CoachBroExerciseArt.assetForExercise(activeName);
 
     return Card(
       child: Padding(
@@ -82,6 +121,57 @@ class _ExerciseLoggerCardState extends State<ExerciseLoggerCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Ilustración de referencia con GymBro haciendo el ejercicio
+                GestureDetector(
+                  onTap: _openExerciseDemoModal,
+                  child: Stack(
+                    children: [
+                      Container(
+                        width: 74,
+                        height: 74,
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.border,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            exerciseAsset,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.fitness_center_rounded,
+                              color: AppColors.ink,
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 3,
+                        bottom: 3,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(
+                            color: AppColors.ink,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.open_in_full_rounded,
+                            color: Colors.white,
+                            size: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,6 +228,7 @@ class _ExerciseLoggerCardState extends State<ExerciseLoggerCard> {
                     ],
                   ),
                 ),
+                const SizedBox(width: 6),
                 Text(
                   '$completedCount/${widget.sets.length}',
                   style: TextStyle(
@@ -226,22 +317,7 @@ class _ExerciseLoggerCardState extends State<ExerciseLoggerCard> {
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
-                    onPressed: () {
-                      showModalBottomSheet<void>(
-                        context: context,
-                        backgroundColor: AppColors.surface,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(24),
-                          ),
-                        ),
-                        builder: (_) => VariantSelectorSheet(
-                          exercise: widget.exercise,
-                          selectedVariant: widget.selectedVariant,
-                          onSelected: widget.onVariantChanged,
-                        ),
-                      );
-                    },
+                    onPressed: _openVariantSheet,
                     icon: const Icon(Icons.swap_horiz_rounded, size: 17),
                     label: Text(
                       usingVariant

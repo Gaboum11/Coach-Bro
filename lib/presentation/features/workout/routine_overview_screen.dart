@@ -7,6 +7,7 @@ import '../../../domain/models/workout_models.dart';
 import '../../providers/coach_bro_providers.dart';
 import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
+import '../../widgets/gymbro_preworkout_modal.dart';
 import 'active_workout_screen.dart';
 
 /// Pantalla de Rutina ("Plan Diario") inspirada en el timeline minimalista
@@ -81,6 +82,16 @@ class RoutineOverviewScreen extends ConsumerWidget {
                       activeState.hasActiveSession,
                   isLast: i == days.length - 1,
                   onStart: () async {
+                    final alreadyRunning =
+                        activeState.routineDay?.id == days[i].id &&
+                        activeState.hasActiveSession;
+                    if (!alreadyRunning) {
+                      final confirmed = await GymBroPreWorkoutModal.show(
+                        context,
+                        days[i],
+                      );
+                      if (!confirmed || !context.mounted) return;
+                    }
                     await ref
                         .read(activeWorkoutProvider.notifier)
                         .startOrResumeDay(days[i]);

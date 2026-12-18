@@ -10,9 +10,11 @@ import '../features/nutrition/nutrition_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/workout/active_workout_screen.dart';
 import '../features/workout/routine_overview_screen.dart';
+import '../providers/database_provider.dart';
 import '../providers/progress_providers.dart';
 import '../providers/workout_providers.dart';
 import '../widgets/coach_bro_banner.dart';
+import '../widgets/coach_bro_welcome_sheet.dart';
 import '../widgets/floating_rest_timer.dart';
 
 class MainShell extends ConsumerStatefulWidget {
@@ -23,14 +25,33 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
+  static const _tourSeenKey = 'gymbro_tour_seen';
   int _selectedIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      ref.read(activeWorkoutProvider.notifier).restoreActiveSessionIfAny();
+    Future.microtask(() async {
+      await ref.read(activeWorkoutProvider.notifier).restoreActiveSessionIfAny();
+      await _maybeShowFirstLaunchTour();
     });
+  }
+
+  Future<void> _maybeShowFirstLaunchTour() async {
+    final db = ref.read(appDatabaseProvider);
+    final seen = await db.getSetting(_tourSeenKey);
+    if (seen == '1' || !mounted) return;
+    await db.setSetting(_tourSeenKey, '1');
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => const CoachBroWelcomeSheet(),
+    );
   }
 
   @override

@@ -4,8 +4,8 @@ import '../../core/theme/app_theme.dart';
 import '../../domain/models/coach_bro_models.dart';
 import 'coach_bro_banner.dart';
 
-/// Recorrido interactivo estilo Duolingo donde Coach Bro se presenta y explica
-/// cómo acompañará al usuario en entreno, variantes y nutrición IA.
+/// Recorrido interactivo estilo Duolingo donde GymBro se presenta y guía
+/// al usuario por la app: rutina offline con demos, variantes y nutrición IA.
 class CoachBroWelcomeSheet extends StatefulWidget {
   const CoachBroWelcomeSheet({super.key});
 
@@ -19,27 +19,35 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
   static const _slides = [
     (
       mood: CoachBroMood.greeting,
-      badge: 'PASO 1 DE 3',
-      title: '¡Qué onda! Soy Coach Bro',
+      badge: 'PASO 1 DE 4',
+      title: '¡Hola! Soy GymBro',
       body:
-          'Voy a acompañarte en cada pantalla de tu recomposición corporal. Tócame en cualquier momento si quieres un tip de técnica, proteína o motivación.',
+          'Tu compañero de recomposición corporal. Te saludo, te acompaño en cada pantalla y puedes tocarme en cualquier momento para hacer check-in o pedir tips.',
       cta: 'Siguiente',
     ),
     (
       mood: CoachBroMood.whistle,
-      badge: 'PASO 2 DE 3',
+      badge: 'PASO 2 DE 4',
       title: 'Entreno 100% Offline + Variantes',
       body:
-          'Tu rutina de 5 días ya está cargada. Si una máquina está ocupada en el gym, toca "Cambiar a Variante" y yo guardo exactamente qué hiciste y activo tu cronómetro.',
+          'Tu rutina de 5 días ya viene lista con mis dibujos haciendo cada ejercicio. Si una máquina está ocupada, toca "Cambiar a Variante" y sigo llevando tus marcas y descansos.',
       cta: 'Siguiente',
     ),
     (
       mood: CoachBroMood.nutrition,
-      badge: 'PASO 3 DE 3',
+      badge: 'PASO 3 DE 4',
       title: 'Escáner de Comidas con IA',
       body:
-          'Sube foto o texto de tu plato: desgloso cada ingrediente y te pregunto si algo es dudoso para clavar tus 180g diarios de proteína.',
-      cta: '¡A darle, Coach Bro!',
+          'Toma foto o escribe tu plato: desgloso cada ingrediente y te pregunto si hay algo dudoso para clavar tus 180g diarios de proteína.',
+      cta: 'Siguiente',
+    ),
+    (
+      mood: CoachBroMood.celebrate,
+      badge: 'PASO 4 DE 4',
+      title: '¡Listos para romper marcas!',
+      body:
+          'Usa el botón negro "+" abajo para registrar entreno, comida o pasos al instante. ¡A darle con todo, bro!',
+      cta: '¡Empezar con GymBro!',
     ),
   ];
 
@@ -49,7 +57,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 16, 22, 24),
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -61,47 +69,75 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
+
+            // Globo de diálogo estilo Duolingo encima de GymBro
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.border, width: 1.4),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: Column(
+                  key: ValueKey(_step),
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.ink,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        slide.badge,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      slide.title,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      slide.body,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13.5,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 14),
             CoachBroAvatar(
               mood: slide.mood,
-              size: 112,
-              accentColor: _step == 1
-                  ? AppColors.athleticAmber
-                  : _step == 2
-                      ? AppColors.electricCyan
-                      : AppColors.neonGreen,
+              size: 152,
+              frameless: true,
             ),
             const SizedBox(height: 14),
-            Text(
-              slide.badge,
-              style: const TextStyle(
-                color: AppColors.neonGreen,
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.9,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              slide.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              slide.body,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13.5,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 18),
+
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -132,6 +168,13 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                 child: Text(slide.cta),
               ),
             ),
+            if (_step < _slides.length - 1) ...[
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Saltar recorrido'),
+              ),
+            ],
           ],
         ),
       ),

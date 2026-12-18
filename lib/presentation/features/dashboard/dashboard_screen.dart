@@ -16,6 +16,8 @@ import '../../providers/progress_providers.dart';
 import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/coach_bro_welcome_sheet.dart';
+import '../../widgets/gymbro_checkin_modal.dart';
+import '../../widgets/gymbro_preworkout_modal.dart';
 import '../../widgets/section_header.dart';
 import '../nutrition/meal_scan_sheet.dart';
 import '../workout/active_workout_screen.dart';
@@ -154,6 +156,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     : recommendedDay;
                 if (targetDay == null) return;
                 if (!activeState.hasActiveSession) {
+                  final confirmed = await GymBroPreWorkoutModal.show(
+                    context,
+                    targetDay,
+                  );
+                  if (!confirmed || !context.mounted) return;
                   await ref
                       .read(activeWorkoutProvider.notifier)
                       .startOrResumeDay(targetDay);
@@ -173,9 +180,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             // 2. GymBro interactivo estilo Duolingo
             CoachBroBanner(
               coachMessage: coachMessage,
-              onPoke: () => ref
-                  .read(coachBroInteractionProvider.notifier)
-                  .pokeDashboard(),
+              onPoke: () => _openCheckInModal(
+                context,
+                recommendedDay: recommendedDay,
+                remainingProteinG: nutrition?.remainingProteinG ?? 180,
+              ),
+              actionLabel: 'Hablar con GymBro',
+              onAction: () => _openCheckInModal(
+                context,
+                recommendedDay: recommendedDay,
+                remainingProteinG: nutrition?.remainingProteinG ?? 180,
+              ),
             ),
 
             const SizedBox(height: 20),
@@ -253,6 +268,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       day: previewDay,
                       isRecommended: previewDay.id == recommendedDay?.id,
                       onStart: () async {
+                        final alreadyRunning =
+                            activeState.routineDay?.id == previewDay.id &&
+                            activeState.hasActiveSession;
+                        if (!alreadyRunning) {
+                          final confirmed = await GymBroPreWorkoutModal.show(
+                            context,
+                            previewDay,
+                          );
+                          if (!confirmed || !context.mounted) return;
+                        }
                         await ref
                             .read(activeWorkoutProvider.notifier)
                             .startOrResumeDay(previewDay);
@@ -470,6 +495,47 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => const CoachBroWelcomeSheet(),
+    );
+  }
+
+  void _openCheckInModal(
+    BuildContext context, {
+    required RoutineDay? recommendedDay,
+    required double remainingProteinG,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => GymBroCheckInModal(
+        recommendedDay: recommendedDay,
+        remainingProteinG: remainingProteinG,
+        onStartWorkout: () async {
+          final active = ref.read(activeWorkoutProvider);
+          final targetDay = active.hasActiveSession
+              ? active.routineDay
+              : recommendedDay;
+          if (targetDay == null) return;
+          if (!active.hasActiveSession) {
+            await ref
+                .read(activeWorkoutProvider.notifier)
+                .startOrResumeDay(targetDay);
+          }
+          if (context.mounted) {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ActiveWorkoutScreen(),
+              ),
+            );
+          }
+        },
+        onOpenNutrition: () => widget.onNavigateToTab(2),
+        onOpenRoutine: () => widget.onNavigateToTab(1),
+        onOpenTour: () => _openWelcomeTour(context),
+      ),
     );
   }
 

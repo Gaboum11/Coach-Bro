@@ -7,6 +7,8 @@ import 'package:gymrat_tracker/domain/models/workout_models.dart';
 import 'package:gymrat_tracker/presentation/widgets/coach_bro_banner.dart';
 import 'package:gymrat_tracker/presentation/widgets/coach_bro_celebration_dialog.dart';
 import 'package:gymrat_tracker/presentation/widgets/coach_bro_welcome_sheet.dart';
+import 'package:gymrat_tracker/presentation/widgets/gymbro_checkin_modal.dart';
+import 'package:gymrat_tracker/presentation/widgets/gymbro_exercise_modal.dart';
 
 void main() {
   test('CoachBroDialogueEngine celebrates when daily protein goal is met', () {
@@ -98,17 +100,17 @@ void main() {
     expect(tapped, isTrue);
   });
 
-  testWidgets('CoachBroWelcomeSheet steps through all 3 onboarding cards', (
+  testWidgets('CoachBroWelcomeSheet steps through all 4 onboarding cards', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkTheme,
+        theme: AppTheme.lightTheme,
         home: const Scaffold(body: CoachBroWelcomeSheet()),
       ),
     );
 
-    expect(find.text('¡Qué onda! Soy Coach Bro'), findsOneWidget);
+    expect(find.text('¡Hola! Soy GymBro'), findsOneWidget);
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
 
@@ -117,7 +119,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Escáner de Comidas con IA'), findsOneWidget);
-    expect(find.text('¡A darle, Coach Bro!'), findsOneWidget);
+    await tester.tap(find.text('Siguiente'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('¡Listos para romper marcas!'), findsOneWidget);
+    expect(find.text('¡Empezar con GymBro!'), findsOneWidget);
   });
 
   testWidgets('CoachBroCelebrationDialog displays workout summary', (
@@ -125,7 +131,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkTheme,
+        theme: AppTheme.lightTheme,
         home: const Scaffold(
           body: CoachBroCelebrationDialog(
             routineTitle: 'Día 1: Pecho y Tríceps',
@@ -140,5 +146,95 @@ void main() {
     expect(find.text('¡Bestial, bro!'), findsOneWidget);
     expect(find.text('17/17 series'), findsOneWidget);
     expect(find.text('Cardio ✓'), findsOneWidget);
+  });
+
+  test('CoachBroExerciseArt maps all routine exercise categories accurately', () {
+    expect(
+      CoachBroExerciseArt.assetForExercise('Press de Banca (Barra/Mancuernas)'),
+      'assets/coach_bro/exercises/ex_bench.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Jalón al Pecho (agarre ancho)'),
+      'assets/coach_bro/exercises/ex_pulldown.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Remo con Barra o Remo Inclinado'),
+      'assets/coach_bro/exercises/ex_row.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Curl de Bíceps con Barra Z'),
+      'assets/coach_bro/exercises/ex_arms.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Sentadilla Copa (Goblet)'),
+      'assets/coach_bro/exercises/ex_squat.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Peso Muerto Rumano'),
+      'assets/coach_bro/exercises/ex_deadlift.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Press Militar (barra o mancuernas)'),
+      'assets/coach_bro/exercises/ex_shoulders.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Circuito Core (3 vueltas): Plancha'),
+      'assets/coach_bro/exercises/ex_core.png',
+    );
+  });
+
+  testWidgets('GymBroCheckInModal reacts to user vibe selection', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: GymBroCheckInModal(
+              remainingProteinG: 120,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('GYMBRO'), findsOneWidget);
+    expect(find.text('Con toda la energía'), findsOneWidget);
+
+    await tester.tap(find.text('Gym lleno hoy'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ver Rutina y Variantes'), findsOneWidget);
+  });
+
+  testWidgets('GymBroExerciseModal renders technique cue and exercise title', (
+    WidgetTester tester,
+  ) async {
+    const exercise = RoutineExercise(
+      id: 1,
+      routineDayId: 1,
+      orderIndex: 0,
+      name: 'Press de Banca (Barra/Mancuernas)',
+      targetSets: 4,
+      targetReps: '8-10',
+      restSeconds: 120,
+      technicalNotes: 'Controla la bajada 2 segundos.',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: GymBroExerciseModal(exercise: exercise),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Press de Banca (Barra/Mancuernas)'), findsOneWidget);
+    expect(find.text('TIP DE GYMBRO'), findsOneWidget);
+    expect(find.text('Controla la bajada 2 segundos.'), findsOneWidget);
   });
 }

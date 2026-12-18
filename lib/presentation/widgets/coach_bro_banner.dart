@@ -9,10 +9,11 @@ class CoachBroAvatar extends StatefulWidget {
   const CoachBroAvatar({
     super.key,
     required this.mood,
-    this.size = 74,
-    this.accentColor = AppColors.neonGreen,
+    this.size = 78,
+    this.accentColor = AppColors.ink,
     this.onTap,
     this.animate = true,
+    this.frameless = false,
   });
 
   final CoachBroMood mood;
@@ -20,6 +21,7 @@ class CoachBroAvatar extends StatefulWidget {
   final Color accentColor;
   final VoidCallback? onTap;
   final bool animate;
+  final bool frameless;
 
   @override
   State<CoachBroAvatar> createState() => _CoachBroAvatarState();
@@ -75,51 +77,58 @@ class _CoachBroAvatarState extends State<CoachBroAvatar>
 
   @override
   Widget build(BuildContext context) {
+    final image = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: Image.asset(
+        widget.mood.assetPath,
+        key: ValueKey(widget.mood),
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => Icon(
+          Icons.fitness_center_rounded,
+          color: AppColors.ink,
+          size: widget.size * 0.45,
+        ),
+      ),
+    );
+
     return GestureDetector(
       onTap: widget.onTap != null ? _handleTap : null,
       child: ScaleTransition(
         scale: _scaleAnim,
-        child: Container(
-          width: widget.size,
-          height: widget.size,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0C0C0E),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: widget.accentColor,
-              width: 2.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.14),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: ClipOval(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: Image.asset(
-                widget.mood.assetPath,
-                key: ValueKey(widget.mood),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Icon(
-                  Icons.fitness_center_rounded,
+        child: widget.frameless
+            ? SizedBox(
+                width: widget.size,
+                height: widget.size,
+                child: image,
+              )
+            : Container(
+                width: widget.size,
+                height: widget.size,
+                padding: EdgeInsets.all(widget.size * 0.05),
+                decoration: BoxDecoration(
                   color: Colors.white,
-                  size: widget.size * 0.45,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: widget.accentColor,
+                    width: 2.0,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.09),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
+                child: ClipOval(child: image),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
 }
 
 /// Banner interactivo estilo Duolingo: GymBro + globo de diálogo contextual.
-/// Al tocarlo rebota y rota tips/ánimos del coach.
+/// Al tocarlo rebota y abre interacción / tips del coach.
 class CoachBroBanner extends StatelessWidget {
   const CoachBroBanner({
     super.key,
@@ -138,15 +147,15 @@ class CoachBroBanner extends StatelessWidget {
 
   Color get _accent => coachMessage.isHighlight
       ? AppColors.ink
-      : AppColors.athleticAmber;
+      : AppColors.border;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final avatarSize = compact
-            ? 56.0
-            : (constraints.maxWidth < 360 ? 62.0 : 72.0);
+            ? 64.0
+            : (constraints.maxWidth < 360 ? 72.0 : 84.0);
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
