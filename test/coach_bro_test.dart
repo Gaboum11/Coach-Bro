@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrat_tracker/core/theme/app_theme.dart';
+import 'package:gymrat_tracker/data/services/app_update_service.dart';
 import 'package:gymrat_tracker/domain/models/coach_bro_models.dart';
 import 'package:gymrat_tracker/domain/models/nutrition_models.dart';
 import 'package:gymrat_tracker/domain/models/user_onboarding_models.dart';
@@ -202,6 +203,34 @@ void main() {
       expect((macroKcal - cut.goals.caloriesGoal).abs(), lessThan(40));
     },
   );
+
+  test('AppUpdateService compares semantic versions and parses GitHub release', () {
+    expect(AppUpdateService.isVersionNewer('v1.2.0', '1.1.0'), isTrue);
+    expect(AppUpdateService.isVersionNewer('v1.1.1', '1.1.0'), isTrue);
+    expect(AppUpdateService.isVersionNewer('v1.1.0', '1.1.0'), isFalse);
+    expect(AppUpdateService.isVersionNewer('v1.0.9', '1.1.0'), isFalse);
+
+    final parsed = AppUpdateService.parseLatestReleaseJson(
+      {
+        'tag_name': 'v1.2.0',
+        'name': 'GymRat Tracker v1.2.0',
+        'body': '- Auto-actualizador listo',
+        'assets': [
+          {
+            'name': 'GymRat-Tracker-v1.2.0.apk',
+            'browser_download_url':
+                'https://github.com/Gaboum11/Coach-Bro/releases/download/v1.2.0/GymRat-Tracker-v1.2.0.apk',
+            'size': 67200000,
+          },
+        ],
+      },
+      currentVersion: '1.1.0',
+    );
+    expect(parsed, isNotNull);
+    expect(parsed!.hasUpdate, isTrue);
+    expect(parsed.latestVersion, '1.2.0');
+    expect(parsed.formattedSize, '64.1 MB');
+  });
 
   testWidgets('CoachBroCelebrationDialog displays workout summary', (
     WidgetTester tester,

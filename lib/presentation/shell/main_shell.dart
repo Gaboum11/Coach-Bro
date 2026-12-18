@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../data/services/app_update_service.dart';
 import '../../domain/models/coach_bro_models.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/nutrition/meal_scan_sheet.dart';
@@ -17,6 +19,7 @@ import '../widgets/coach_bro_banner.dart';
 import '../widgets/coach_bro_welcome_sheet.dart';
 import '../widgets/floating_rest_timer.dart';
 import '../widgets/gymbro_floating_modal.dart';
+import '../widgets/gymbro_update_modal.dart';
 
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
@@ -35,7 +38,15 @@ class _MainShellState extends ConsumerState<MainShell> {
     Future.microtask(() async {
       await ref.read(activeWorkoutProvider.notifier).restoreActiveSessionIfAny();
       await _maybeShowFirstLaunchTour();
+      await _checkForAppUpdate();
     });
+  }
+
+  Future<void> _checkForAppUpdate() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    final info = await AppUpdateService().checkForUpdate();
+    if (!mounted || info == null || !info.hasUpdate) return;
+    await GymBroUpdateModal.show(context, info: info);
   }
 
   Future<void> _maybeShowFirstLaunchTour() async {
