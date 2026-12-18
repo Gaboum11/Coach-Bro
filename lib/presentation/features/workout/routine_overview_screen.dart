@@ -7,6 +7,7 @@ import '../../../domain/models/workout_models.dart';
 import '../../providers/coach_bro_providers.dart';
 import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
+import '../../widgets/gymbro_day_sync_modal.dart';
 import '../../widgets/gymbro_preworkout_modal.dart';
 import 'active_workout_screen.dart';
 
@@ -32,6 +33,27 @@ class RoutineOverviewScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Plan de 5 Días'),
         actions: [
+          if (daysAsync.asData?.value != null)
+            TextButton.icon(
+              onPressed: () {
+                final days = daysAsync.asData!.value;
+                final currentNum = recommendedAsync.asData?.value.dayNumber ?? 1;
+                GymBroDaySyncModal.show(
+                  context,
+                  days: days,
+                  currentDayNumber: currentNum,
+                  onSelectDay: (dayNumber) {
+                    ref
+                        .read(routineDaySyncControllerProvider)
+                        .setTodayRoutineDay(dayNumber);
+                  },
+                );
+              },
+              icon: const Icon(Icons.sync_rounded, size: 17),
+              label: Text(
+                'Día ${recommendedAsync.asData?.value.dayNumber ?? 1}',
+              ),
+            ),
           if (activeState.hasActiveSession)
             Padding(
               padding: const EdgeInsets.only(right: 14),

@@ -17,6 +17,7 @@ import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/coach_bro_welcome_sheet.dart';
 import '../../widgets/gymbro_checkin_modal.dart';
+import '../../widgets/gymbro_day_sync_modal.dart';
 import '../../widgets/gymbro_preworkout_modal.dart';
 import '../../widgets/section_header.dart';
 import '../nutrition/meal_scan_sheet.dart';
@@ -150,6 +151,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               activeState: activeState,
               nutrition: nutrition,
               steps: steps,
+              onSyncDay: daysAsync.asData?.value == null
+                  ? null
+                  : () {
+                      final days = daysAsync.asData!.value;
+                      GymBroDaySyncModal.show(
+                        context,
+                        days: days,
+                        currentDayNumber: recommendedDay?.dayNumber ?? 1,
+                        onSelectDay: (dayNumber) {
+                          setState(() => _selectedPreviewDayId = null);
+                          ref
+                              .read(routineDaySyncControllerProvider)
+                              .setTodayRoutineDay(dayNumber);
+                        },
+                      );
+                    },
               onStartOrResume: () async {
                 final targetDay = activeState.hasActiveSession
                     ? activeState.routineDay!
@@ -487,7 +504,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _openWelcomeTour(BuildContext context) {
-    CoachBroWelcomeSheet.show(context);
+    final currentNum =
+        ref.read(recommendedRoutineDayProvider).asData?.value.dayNumber ?? 1;
+    CoachBroWelcomeSheet.show(
+      context,
+      initialDayNumber: currentNum,
+      onSyncDay: (dayNumber) {
+        setState(() => _selectedPreviewDayId = null);
+        ref
+            .read(routineDaySyncControllerProvider)
+            .setTodayRoutineDay(dayNumber);
+      },
+    );
   }
 
   void _openCheckInModal(
@@ -651,6 +679,7 @@ class _TodayHeroBlackCard extends StatelessWidget {
     required this.nutrition,
     required this.steps,
     required this.onStartOrResume,
+    this.onSyncDay,
   });
 
   final RoutineDay? recommendedDay;
@@ -658,6 +687,7 @@ class _TodayHeroBlackCard extends StatelessWidget {
   final DailyNutritionSummary? nutrition;
   final DailyStepsEntry? steps;
   final VoidCallback onStartOrResume;
+  final VoidCallback? onSyncDay;
 
   @override
   Widget build(BuildContext context) {
@@ -705,15 +735,54 @@ class _TodayHeroBlackCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      isResuming ? 'Entreno en curso' : 'Actividad de Hoy',
-                      style: const TextStyle(
-                        color: AppColors.onDarkSecondary,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          isResuming ? 'Entreno en curso' : 'Actividad de Hoy',
+                          style: const TextStyle(
+                            color: AppColors.onDarkSecondary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (!isResuming && onSyncDay != null) ...[
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: onSyncDay,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.sync_rounded,
+                                    size: 12,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Cambiar día',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
                       dayTitle,
                       style: const TextStyle(

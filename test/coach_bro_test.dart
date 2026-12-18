@@ -114,7 +114,9 @@ void main() {
     await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Entreno 100% Offline + Variantes'), findsOneWidget);
+    expect(find.text('¿Qué día haces hoy?'), findsOneWidget);
+    await tester.tap(find.text('Día 4 · Hombros y Core'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
 

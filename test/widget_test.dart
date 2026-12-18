@@ -14,7 +14,7 @@ void main() {
 
     await tester.runAsync(() async {
       await testDb.database;
-      await testDb.setSetting('gymbro_tour_seen', '1');
+      await testDb.setSetting('gymbro_tour_v2_seen', '1');
     });
 
     await tester.pumpWidget(

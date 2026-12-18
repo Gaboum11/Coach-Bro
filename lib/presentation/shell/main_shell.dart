@@ -26,7 +26,7 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  static const _tourSeenKey = 'gymbro_tour_seen';
+  static const _tourSeenKey = 'gymbro_tour_v2_seen';
   int _selectedIndex = 0;
 
   @override
@@ -42,9 +42,17 @@ class _MainShellState extends ConsumerState<MainShell> {
     final db = ref.read(appDatabaseProvider);
     final seen = await db.getSetting(_tourSeenKey);
     if (seen == '1' || !mounted) return;
+    final currentDay = await ref.read(recommendedRoutineDayProvider.future);
     await db.setSetting(_tourSeenKey, '1');
     if (!mounted) return;
-    await CoachBroWelcomeSheet.show(context);
+    await CoachBroWelcomeSheet.show(
+      context,
+      initialDayNumber: currentDay.dayNumber,
+      barrierDismissible: false,
+      onSyncDay: (dayNumber) {
+        ref.read(routineDaySyncControllerProvider).setTodayRoutineDay(dayNumber);
+      },
+    );
   }
 
   @override

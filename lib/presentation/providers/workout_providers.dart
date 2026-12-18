@@ -8,12 +8,44 @@ import '../../core/utils/unit_converter.dart';
 import '../../domain/models/workout_models.dart';
 import 'database_provider.dart';
 
+const String kSyncedRoutineDayKey = 'synced_routine_day_number';
+
 final routineDaysProvider = FutureProvider<List<RoutineDay>>((ref) async {
   return ref.watch(workoutRepositoryProvider).getRoutineDays();
 });
 
 final recommendedRoutineDayProvider = FutureProvider<RoutineDay>((ref) async {
+  final db = ref.watch(appDatabaseProvider);
+  final syncedRaw = await db.getSetting(kSyncedRoutineDayKey);
+  final syncedDayNum = int.tryParse(syncedRaw ?? '');
+  if (syncedDayNum != null && syncedDayNum >= 1 && syncedDayNum <= 5) {
+    final days = await ref.watch(workoutRepositoryProvider).getRoutineDays();
+    for (final d in days) {
+      if (d.dayNumber == syncedDayNum) return d;
+    }
+  }
   return ref.watch(workoutRepositoryProvider).getRecommendedRoutineDay();
+});
+
+class RoutineDaySyncController {
+  RoutineDaySyncController(this._ref);
+  final Ref _ref;
+
+  /// Sincroniza el día actual de la rutina (1..5) para que Hoy, GymBro y el
+  /// acceso rápido apunten al día que el usuario va a entrenar hoy.
+  Future<void> setTodayRoutineDay(int dayNumber) async {
+    final clamped = dayNumber.clamp(1, 5);
+    await _ref
+        .read(appDatabaseProvider)
+        .setSetting(kSyncedRoutineDayKey, '$clamped');
+    _ref.invalidate(recommendedRoutineDayProvider);
+  }
+}
+
+final routineDaySyncControllerProvider = Provider<RoutineDaySyncController>((
+  ref,
+) {
+  return RoutineDaySyncController(ref);
 });
 
 final completedSessionsProvider = FutureProvider<List<WorkoutSession>>((
@@ -537,6 +569,10 @@ class ActiveWorkoutNotifier extends Notifier<ActiveWorkoutState> {
     }
 
     await ref.read(workoutRepositoryProvider).completeWorkoutSession(session.id);
+    final nextDayNumber = (day.dayNumber % 5) + 1;
+    await ref
+        .read(appDatabaseProvider)
+        .setSetting(kSyncedRoutineDayKey, '$nextDayNumber');
     ref.read(restTimerProvider.notifier).dismiss();
     state = ActiveWorkoutState(unit: state.unit);
 
