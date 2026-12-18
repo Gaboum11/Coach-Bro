@@ -154,4 +154,22 @@ void main() {
     expect(steps.steps, 8500);
     expect(steps.goal, AppConstants.defaultDailyStepsGoal);
   });
+
+  test('auto-repairs empty routine_exercises on open (v3->v4 recovery)', () async {
+    final rawDb = await appDb.database;
+    // Simula el fallo de migración v2->v3 donde routine_exercises quedó vacío
+    await rawDb.delete('routine_exercises');
+    final brokenDays = await workoutRepo.getRoutineDays();
+    expect(brokenDays.first.exercises, isEmpty);
+
+    // Al reabrir (o ejecutar reparación en onOpen/onUpgrade), debe restaurar todo
+    await appDb.close();
+    final repairedDb = AppDatabase(customPath: inMemoryDatabasePath);
+    final repairedRepo = WorkoutRepositoryImpl(repairedDb);
+    final restoredDays = await repairedRepo.getRoutineDays();
+    expect(restoredDays.length, 5);
+    expect(restoredDays.first.exercises.length, 5);
+    expect(restoredDays[3].exercises.length, 5);
+    await repairedDb.close();
+  });
 }

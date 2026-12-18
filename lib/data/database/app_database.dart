@@ -12,7 +12,7 @@ class AppDatabase {
   AppDatabase({this.customPath});
 
   static const String dbName = 'gymrat_tracker.db';
-  static const int dbVersion = 3;
+  static const int dbVersion = 4;
 
   final String? customPath;
   Database? _database;
@@ -53,33 +53,92 @@ class AppDatabase {
         if (oldVersion < 3) {
           await _migrateRoutineDaysToTemplates(db);
         }
+        if (oldVersion < 4) {
+          await _repairMissingExercises(db);
+        }
+      },
+      onOpen: (db) async {
+        await _repairMissingExercises(db);
       },
     );
   }
 
   Future<void> _migrateRoutineDaysToTemplates(Database db) async {
-    await db.execute('PRAGMA foreign_keys = OFF');
-    await db.transaction((txn) async {
-      await txn.execute('''
-        CREATE TABLE routine_days_v3 (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          template_id TEXT NOT NULL DEFAULT '$kDefaultRoutineTemplateId',
-          day_number INTEGER NOT NULL,
-          title TEXT NOT NULL,
-          focus TEXT NOT NULL,
-          cardio_finisher TEXT,
-          UNIQUE(template_id, day_number)
-        )
-      ''');
-      await txn.execute('''
-        INSERT INTO routine_days_v3 (id, template_id, day_number, title, focus, cardio_finisher)
-        SELECT id, '$kDefaultRoutineTemplateId', day_number, title, focus, cardio_finisher
-        FROM routine_days
-      ''');
-      await txn.execute('DROP TABLE routine_days');
-      await txn.execute('ALTER TABLE routine_days_v3 RENAME TO routine_days');
-    });
-    await db.execute('PRAGMA foreign_keys = ON');
+    await db.execute('''
+      CREATE TABLE routine_days_v3 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        template_id TEXT NOT NULL DEFAULT '$kDefaultRoutineTemplateId',
+        day_number INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        focus TEXT NOT NULL,
+        cardio_finisher TEXT,
+        UNIQUE(template_id, day_number)
+      )
+    ''');
+    await db.execute('''
+      INSERT INTO routine_days_v3 (id, template_id, day_number, title, focus, cardio_finisher)
+      SELECT id, '$kDefaultRoutineTemplateId', day_number, title, focus, cardio_finisher
+      FROM routine_days
+    ''');
+    await db.execute('DROP TABLE routine_days');
+    await db.execute('ALTER TABLE routine_days_v3 RENAME TO routine_days');
+  }
+
+  /// Auto-repara cualquier día de rutina que haya quedado sin ejercicios
+  /// (por ejemplo tras la migración v2 -> v3 con foreign_keys ON en SQLite).
+  Future<void> _repairMissingExercises(Database db) async {
+    final dayRows = await db.query('routine_days');
+    if (dayRows.isEmpty) {
+      final defaultTemplate = routineTemplateById(kDefaultRoutineTemplateId);
+      await _insertTemplateDays(db, defaultTemplate.id, defaultTemplate.days);
+      return;
+    }
+
+    for (final row in dayRows) {
+      final dayId = row['id'] as int;
+      final templateId =
+          (row['template_id'] as String?) ?? kDefaultRoutineTemplateId;
+      final dayNumber = row['day_number'] as int;
+
+      final countRows = await db.rawQuery(
+        'SELECT COUNT(*) AS cnt FROM routine_exercises WHERE routine_day_id = ?',
+        [dayId],
+      );
+      final count = (countRows.first['cnt'] as int?) ?? 0;
+      if (count > 0) continue;
+
+      final template = routineTemplateById(templateId);
+      SeedRoutineDay? seedDay;
+      for (final d in template.days) {
+        if (d.dayNumber == dayNumber) {
+          seedDay = d;
+          break;
+        }
+      }
+      if (seedDay == null) continue;
+
+      for (var i = 0; i < seedDay.exercises.length; i++) {
+        final ex = seedDay.exercises[i];
+        final exId = await db.insert('routine_exercises', {
+          'routine_day_id': dayId,
+          'order_index': i,
+          'name': ex.name,
+          'target_sets': ex.targetSets,
+          'target_reps': ex.targetReps,
+          'rest_seconds': ex.restSeconds,
+          'technical_notes': ex.technicalNotes,
+          'is_superset': ex.isSuperset ? 1 : 0,
+          'is_drop_set_last': ex.isDropSetLast ? 1 : 0,
+        });
+        for (final variant in ex.variants) {
+          await db.insert('exercise_variants', {
+            'routine_exercise_id': exId,
+            'name': variant.name,
+            'notes': variant.notes,
+          });
+        }
+      }
+    }
   }
 
   Future<String> getActiveRoutineTemplateId() async {
