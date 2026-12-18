@@ -8,11 +8,11 @@ class AppConfig {
     defaultValue: '',
   );
 
-  /// Modelo de Gemini configurable (por defecto `gemini-2.5-flash`).
-  /// Se puede cambiar con `--dart-define=GEMINI_MODEL=gemini-2.5-pro`.
+  /// Modelo de Gemini configurable (por defecto `gemini-3.5-flash-lite`).
+  /// Se puede cambiar con `--dart-define=GEMINI_MODEL=gemini-4-hydrogen`.
   static const String geminiModel = String.fromEnvironment(
     'GEMINI_MODEL',
-    defaultValue: 'gemini-2.5-flash',
+    defaultValue: 'gemini-3.5-flash-lite',
   );
 
   static bool get hasGeminiApiKey => geminiApiKey.trim().isNotEmpty;

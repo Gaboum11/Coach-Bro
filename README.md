@@ -1,14 +1,14 @@
 # GymRat Tracker
 
-Aplicación móvil **offline-first** en Flutter (Dart, Material 3, modo oscuro deportivo) diseñada para **recomposición corporal** (pérdida de grasa + hipertrofia) y seguimiento nutricional **Human-in-the-Loop** con **Gemini Multimodal** (`gemini-2.5-flash` / `gemini-2.5-pro`).
+Aplicación móvil **offline-first** en Flutter (Dart, Material 3, modo oscuro minimalista en Blanco y Negro) diseñada para **recomposición corporal** (pérdida de grasa + hipertrofia), acompañada por **Coach Bro** y seguimiento nutricional **Human-in-the-Loop** con **Gemini Interactions API** (`gemini-3.5-flash-lite` / `gemini-4-hydrogen`).
 
 ## Arquitectura
 
 Clean Architecture + Feature-First con separación estricta entre capas:
 
-- `lib/core/`: configuración `--dart-define`, constantes, tema oscuro Material 3 (verde neón `#C6FF00` + ámbar deportivo `#FFB300`), utilidades de fecha y conversión `kg ↔ lb`.
-- `lib/domain/`: modelos inmutables y contratos de repositorios (`WorkoutRepository`, `NutritionRepository`, `ProgressRepository`).
-- `lib/data/`: base de datos SQLite (`sqflite` / `sqflite_common_ffi`), script de precarga (`seed`) de los 5 días con todas sus variantes y cardio finishers, almacenamiento local de fotos y servicio `GeminiNutritionService`.
+- `lib/core/`: configuración `--dart-define`, constantes, tema monocromo OLED Blanco y Negro, utilidades de fecha y conversión `kg ↔ lb`.
+- `lib/domain/`: modelos inmutables, motor de diálogos de Coach Bro y contratos de repositorios (`WorkoutRepository`, `NutritionRepository`, `ProgressRepository`).
+- `lib/data/`: base de datos SQLite (`sqflite` / `sqflite_common_ffi`), script de precarga (`seed`) de los 5 días con todas sus variantes y cardio finishers, almacenamiento local de fotos y servicio `GeminiNutritionService` conectado a `https://generativelanguage.googleapis.com/v1/interactions`.
 - `lib/presentation/`: estado reactivo con **Riverpod**, pantallas (Dashboard "Hoy", Rutina y Entrenamiento Activo con cronómetro flotante, Nutrición IA multimodal interactiva y Progreso/PRs).
 
 ## Cómo ejecutar
@@ -25,12 +25,12 @@ flutter pub get
 flutter run --dart-define=GEMINI_API_KEY=TU_CLAVE_DE_GEMINI
 ```
 
-Opcionalmente puedes elegir `gemini-2.5-pro` en lugar de `gemini-2.5-flash`:
+Opcionalmente puedes elegir `gemini-4-hydrogen` en lugar de `gemini-3.5-flash-lite`:
 
 ```bash
 flutter run \
   --dart-define=GEMINI_API_KEY=TU_CLAVE_DE_GEMINI \
-  --dart-define=GEMINI_MODEL=gemini-2.5-pro
+  --dart-define=GEMINI_MODEL=gemini-4-hydrogen
 ```
 
 ### 3. Ejecutar completamente Offline

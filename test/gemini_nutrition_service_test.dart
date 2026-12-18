@@ -92,4 +92,39 @@ void main() {
       ),
     );
   });
+
+  test('extracts structured JSON text from Gemini Interactions API steps', () {
+    final interactionJson = <String, dynamic>{
+      'id': 'v1_abc123',
+      'status': 'completed',
+      'steps': [
+        {
+          'type': 'thought',
+          'summary': 'Analizando plato...',
+        },
+        {
+          'type': 'model_output',
+          'content': [
+            {
+              'type': 'text',
+              'text':
+                  '{"necesita_aclaracion":false,"preguntas_aclaracion":[],"items_detectados":[],"feedback_coach":"Todo claro."}',
+            },
+          ],
+        },
+      ],
+    };
+
+    final raw = GeminiNutritionService.extractOutputTextFromInteraction(
+      interactionJson,
+    );
+    expect(raw, isNotNull);
+    final parsed = GeminiNutritionService.parseResponseJson(
+      raw!,
+      interactionId: interactionJson['id'] as String,
+    );
+    expect(parsed.interactionId, 'v1_abc123');
+    expect(parsed.needsClarification, isFalse);
+    expect(parsed.coachFeedback, 'Todo claro.');
+  });
 }

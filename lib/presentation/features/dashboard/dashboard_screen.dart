@@ -63,36 +63,27 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Recorrido con Coach Bro',
-            onPressed: () {
-              showModalBottomSheet<void>(
-                context: context,
-                backgroundColor: AppColors.surface,
-                isScrollControlled: true,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                builder: (_) => const CoachBroWelcomeSheet(),
-              );
-            },
-            icon: const CoachBroAvatar(
-              mood: CoachBroMood.greeting,
-              size: 34,
-              animate: false,
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: Chip(
-              avatar: const Icon(
-                Icons.offline_bolt_rounded,
-                size: 16,
-                color: AppColors.neonGreen,
-              ),
-              label: const Text(
-                'Offline',
-                style: TextStyle(fontSize: 11, color: AppColors.neonGreen),
+            child: IconButton(
+              tooltip: 'Recorrido con Coach Bro',
+              onPressed: () {
+                showModalBottomSheet<void>(
+                  context: context,
+                  backgroundColor: AppColors.surface,
+                  isScrollControlled: true,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
+                  ),
+                  builder: (_) => const CoachBroWelcomeSheet(),
+                );
+              },
+              icon: const CoachBroAvatar(
+                mood: CoachBroMood.greeting,
+                size: 34,
+                animate: false,
               ),
             ),
           ),

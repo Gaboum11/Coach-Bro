@@ -328,12 +328,14 @@ class AiDetectedItem {
 
 class AiNutritionAnalysis {
   const AiNutritionAnalysis({
+    this.interactionId,
     required this.needsClarification,
     required this.questions,
     required this.detectedItems,
     required this.coachFeedback,
   });
 
+  final String? interactionId;
   final bool needsClarification;
   final List<AiClarificationQuestion> questions;
   final List<AiDetectedItem> detectedItems;
@@ -344,7 +346,10 @@ class AiNutritionAnalysis {
       questions.isNotEmpty ||
       detectedItems.any((item) => item.isUncertain);
 
-  factory AiNutritionAnalysis.fromJson(Map<String, dynamic> json) {
+  factory AiNutritionAnalysis.fromJson(
+    Map<String, dynamic> json, {
+    String? interactionId,
+  }) {
     final rawQuestions = json['preguntas_aclaracion'];
     final rawItems = json['items_detectados'];
 
@@ -363,6 +368,7 @@ class AiNutritionAnalysis {
         : <AiDetectedItem>[];
 
     return AiNutritionAnalysis(
+      interactionId: interactionId,
       needsClarification: json['necesita_aclaracion'] == true,
       questions: questions,
       detectedItems: items,

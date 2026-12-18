@@ -5,10 +5,10 @@ class AppColors {
   const AppColors._();
 
   static const Color background = Color(0xFF000000);
-  static const Color surface = Color(0xFF0C0C0E);
-  static const Color surfaceVariant = Color(0xFF16161A);
-  static const Color surfaceHighlight = Color(0xFF222228);
-  static const Color border = Color(0xFF2A2A32);
+  static const Color surface = Color(0xFF0B0B0D);
+  static const Color surfaceVariant = Color(0xFF141418);
+  static const Color surfaceHighlight = Color(0xFF1E1E24);
+  static const Color border = Color(0xFF232329);
 
   // Tokens de acento monocromos (mantienen compatibilidad con toda la app)
   static const Color neonGreen = Color(0xFFFFFFFF);
@@ -65,16 +65,17 @@ class AppTheme {
           color: AppColors.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.4,
+          letterSpacing: -0.5,
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        indicatorColor: Colors.white.withValues(alpha: 0.14),
+        backgroundColor: const Color(0xFF050507),
+        indicatorColor: Colors.white.withValues(alpha: 0.10),
+        height: 68,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? AppColors.textPrimary : AppColors.textMuted,
           );
@@ -83,7 +84,7 @@ class AppTheme {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: selected ? AppColors.textPrimary : AppColors.textMuted,
-            size: 22,
+            size: 21,
           );
         }),
       ),

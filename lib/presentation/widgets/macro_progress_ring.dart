@@ -30,9 +30,9 @@ class MacroProgressRing extends StatelessWidget {
       child: CustomPaint(
         painter: _RingPainter(
           progress: ratio,
-          trackColor: AppColors.surfaceVariant,
+          trackColor: AppColors.surfaceHighlight,
           progressColor: reached ? AppColors.neonGreen : AppColors.athleticAmber,
-          strokeWidth: 10,
+          strokeWidth: 7.5,
         ),
         child: Center(
           child: Column(
@@ -45,6 +45,7 @@ class MacroProgressRing extends StatelessWidget {
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
                   height: 1.0,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 2),
