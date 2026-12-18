@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/unit_converter.dart';
+import '../../../domain/models/coach_bro_models.dart';
 import '../../../domain/models/progress_models.dart';
+import '../../providers/coach_bro_providers.dart';
 import '../../providers/progress_providers.dart';
 import '../../providers/workout_providers.dart';
+import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/section_header.dart';
 
 /// Pantalla de Progreso Corporal, Pasos, PRs y Historial de Entrenamientos.
@@ -21,6 +24,15 @@ class ProgressScreen extends ConsumerWidget {
     final stepsAsync = ref.watch(todayStepsProvider);
     final prsAsync = ref.watch(personalRecordsProvider);
     final sessionsAsync = ref.watch(completedSessionsProvider);
+    final coachInteraction = ref.watch(coachBroInteractionProvider);
+
+    final coachMessage = CoachBroDialogueEngine.forProgress(
+      weights: weightHistoryAsync.asData?.value ?? const [],
+      steps: stepsAsync.asData?.value,
+      prs: prsAsync.asData?.value ?? const [],
+      unit: unit,
+      tapCycle: coachInteraction.progressTapCount,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -64,6 +76,14 @@ class ProgressScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
           children: [
+            CoachBroBanner(
+              coachMessage: coachMessage,
+              compact: true,
+              onPoke: () =>
+                  ref.read(coachBroInteractionProvider.notifier).pokeProgress(),
+            ),
+            const SizedBox(height: 16),
+
             // 1. Gráfica de Tendencia de Peso Corporal
             SectionHeader(
               title: 'Tendencia de Peso (${unit.label})',

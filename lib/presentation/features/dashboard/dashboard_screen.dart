@@ -4,16 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/unit_converter.dart';
+import '../../../domain/models/coach_bro_models.dart';
+import '../../providers/coach_bro_providers.dart';
 import '../../providers/nutrition_providers.dart';
 import '../../providers/progress_providers.dart';
 import '../../providers/workout_providers.dart';
+import '../../widgets/coach_bro_banner.dart';
+import '../../widgets/coach_bro_welcome_sheet.dart';
 import '../../widgets/macro_progress_ring.dart';
 import '../../widgets/section_header.dart';
 import '../nutrition/meal_scan_sheet.dart';
 import '../workout/active_workout_screen.dart';
 
-/// Pantalla de inicio ("Hoy"): entrenamiento recomendado, anillo de proteína
-/// y calorías, registro rápido de peso corporal y pasos diarios.
+/// Pantalla de inicio ("Hoy"): Coach Bro interactivo, entrenamiento recomendado,
+/// anillo de proteína y calorías, registro rápido de peso corporal y pasos diarios.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({
     super.key,
@@ -30,6 +34,17 @@ class DashboardScreen extends ConsumerWidget {
     final weightAsync = ref.watch(latestBodyWeightProvider);
     final weightUnit = ref.watch(weightDisplayUnitProvider);
     final stepsAsync = ref.watch(todayStepsProvider);
+    final coachInteraction = ref.watch(coachBroInteractionProvider);
+
+    final coachMessage = CoachBroDialogueEngine.forDashboard(
+      recommendedDay: recommendedAsync.asData?.value,
+      hasActiveWorkout: activeState.hasActiveSession,
+      activeCompletedSets: activeState.completedSetsCount,
+      activeTotalSets: activeState.totalSetsCount,
+      nutrition: nutritionAsync.asData?.value,
+      steps: stepsAsync.asData?.value,
+      tapCycle: coachInteraction.dashboardTapCount,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -48,8 +63,27 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Recorrido con Coach Bro',
+            onPressed: () {
+              showModalBottomSheet<void>(
+                context: context,
+                backgroundColor: AppColors.surface,
+                isScrollControlled: true,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                builder: (_) => const CoachBroWelcomeSheet(),
+              );
+            },
+            icon: const CoachBroAvatar(
+              mood: CoachBroMood.greeting,
+              size: 34,
+              animate: false,
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.only(right: 14),
+            padding: const EdgeInsets.only(right: 12),
             child: Chip(
               avatar: const Icon(
                 Icons.offline_bolt_rounded,
@@ -57,7 +91,7 @@ class DashboardScreen extends ConsumerWidget {
                 color: AppColors.neonGreen,
               ),
               label: const Text(
-                'Offline Ready',
+                'Offline',
                 style: TextStyle(fontSize: 11, color: AppColors.neonGreen),
               ),
             ),
@@ -74,6 +108,14 @@ class DashboardScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
           children: [
+            // 0. Coach Bro interactivo estilo Duolingo
+            CoachBroBanner(
+              coachMessage: coachMessage,
+              onPoke: () =>
+                  ref.read(coachBroInteractionProvider.notifier).pokeDashboard(),
+            ),
+            const SizedBox(height: 16),
+
             // 1. Tarjeta de Entrenamiento de Hoy
             recommendedAsync.when(
               loading: () => const _LoadingCard(),

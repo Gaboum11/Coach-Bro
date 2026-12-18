@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/models/coach_bro_models.dart';
 import '../../../domain/models/workout_models.dart';
+import '../../providers/coach_bro_providers.dart';
 import '../../providers/workout_providers.dart';
+import '../../widgets/coach_bro_banner.dart';
 import 'active_workout_screen.dart';
 
 class RoutineOverviewScreen extends ConsumerWidget {
@@ -14,6 +17,13 @@ class RoutineOverviewScreen extends ConsumerWidget {
     final daysAsync = ref.watch(routineDaysProvider);
     final recommendedAsync = ref.watch(recommendedRoutineDayProvider);
     final activeState = ref.watch(activeWorkoutProvider);
+    final coachInteraction = ref.watch(coachBroInteractionProvider);
+
+    final coachMessage = CoachBroDialogueEngine.forRoutineOverview(
+      recommendedDay: recommendedAsync.asData?.value,
+      hasActiveSession: activeState.hasActiveSession,
+      tapCycle: coachInteraction.routineTapCount,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -43,29 +53,34 @@ class RoutineOverviewScreen extends ConsumerWidget {
         error: (err, _) => Center(child: Text('Error al cargar rutina: $err')),
         data: (days) {
           final recommendedId = recommendedAsync.asData?.value.id;
-          return ListView.separated(
+          return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-            itemCount: days.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 14),
-            itemBuilder: (context, index) {
-              final day = days[index];
-              final isRecommended = day.id == recommendedId;
-              final isRunning = activeState.routineDay?.id == day.id &&
-                  activeState.hasActiveSession;
-              return _RoutineDayCard(
-                day: day,
-                isRecommended: isRecommended,
-                isRunning: isRunning,
-                onStart: () async {
-                  await ref
-                      .read(activeWorkoutProvider.notifier)
-                      .startOrResumeDay(day);
-                  if (context.mounted) {
-                    _openActiveWorkout(context);
-                  }
-                },
-              );
-            },
+            children: [
+              CoachBroBanner(
+                coachMessage: coachMessage,
+                compact: true,
+                onPoke: () =>
+                    ref.read(coachBroInteractionProvider.notifier).pokeRoutine(),
+              ),
+              const SizedBox(height: 14),
+              for (final day in days) ...[
+                _RoutineDayCard(
+                  day: day,
+                  isRecommended: day.id == recommendedId,
+                  isRunning: activeState.routineDay?.id == day.id &&
+                      activeState.hasActiveSession,
+                  onStart: () async {
+                    await ref
+                        .read(activeWorkoutProvider.notifier)
+                        .startOrResumeDay(day);
+                    if (context.mounted) {
+                      _openActiveWorkout(context);
+                    }
+                  },
+                ),
+                const SizedBox(height: 14),
+              ],
+            ],
           );
         },
       ),

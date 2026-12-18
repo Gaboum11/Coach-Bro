@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../domain/models/coach_bro_models.dart';
 import '../providers/workout_providers.dart';
+import 'coach_bro_banner.dart';
 
-/// Cronómetro flotante configurable (60s, 90s, 120s) que se dispara al marcar
-/// una serie como completada y emite alerta háptica/sonora al terminar.
+/// Cronómetro flotante configurable (60s, 90s, 120s) con Coach Bro animándote
+/// y tocando el silbato al terminar el descanso.
 class FloatingRestTimer extends ConsumerWidget {
   const FloatingRestTimer({super.key});
 
@@ -40,12 +42,12 @@ class FloatingRestTimer extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                timer.justFinished
-                    ? Icons.notifications_active_rounded
-                    : Icons.timer_rounded,
-                color: accent,
-                size: 22,
+              CoachBroAvatar(
+                mood: timer.justFinished
+                    ? CoachBroMood.whistle
+                    : CoachBroMood.thumbsUp,
+                size: 46,
+                accentColor: accent,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -54,12 +56,12 @@ class FloatingRestTimer extends ConsumerWidget {
                   children: [
                     Text(
                       timer.justFinished
-                          ? '¡Descanso terminado! Siguiente serie'
-                          : 'Descanso activo',
+                          ? '¡PEEP! ¡A darle a la siguiente serie!'
+                          : 'Coach Bro: Respira y recupera',
                       style: TextStyle(
                         color: accent,
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     if (timer.exerciseLabel != null)

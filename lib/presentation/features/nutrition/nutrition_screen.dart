@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart';
+import '../../../domain/models/coach_bro_models.dart';
 import '../../../domain/models/nutrition_models.dart';
+import '../../providers/coach_bro_providers.dart';
 import '../../providers/nutrition_providers.dart';
+import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/macro_progress_ring.dart';
 import '../../widgets/section_header.dart';
 import 'meal_scan_sheet.dart';
@@ -19,6 +22,7 @@ class NutritionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(dailyNutritionProvider);
     final frequentAsync = ref.watch(frequentFoodsProvider);
+    final coachInteraction = ref.watch(coachBroInteractionProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -47,6 +51,10 @@ class NutritionScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error cargando nutrición: $err')),
         data: (summary) {
+          final coachMessage = CoachBroDialogueEngine.forNutrition(
+            summary: summary,
+            tapCycle: coachInteraction.nutritionTapCount,
+          );
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(dailyNutritionProvider);
@@ -55,6 +63,14 @@ class NutritionScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
               children: [
+                CoachBroBanner(
+                  coachMessage: coachMessage,
+                  compact: true,
+                  onPoke: () => ref
+                      .read(coachBroInteractionProvider.notifier)
+                      .pokeNutrition(),
+                ),
+                const SizedBox(height: 14),
                 // Resumen de Proteína y Macros del Día
                 Card(
                   child: Padding(

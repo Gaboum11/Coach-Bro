@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/models/coach_bro_models.dart';
 import '../../../domain/models/nutrition_models.dart';
 import '../../providers/nutrition_providers.dart';
+import '../../widgets/coach_bro_banner.dart';
 import 'widgets/clarification_card.dart';
 import 'widgets/editable_meal_item_tile.dart';
 
@@ -132,27 +134,27 @@ class _MealScanScreenState extends ConsumerState<MealScanScreen> {
               ),
               child: Column(
                 children: [
-                  const Icon(
-                    Icons.camera_alt_rounded,
-                    size: 40,
-                    color: AppColors.neonGreen,
+                  const CoachBroAvatar(
+                    mood: CoachBroMood.nutrition,
+                    size: 86,
+                    accentColor: AppColors.electricCyan,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   const Text(
-                    'Fotografía tu plato o descríbelo',
+                    '¡Enséñame tu plato, bro!',
                     style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
                     ),
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Gemini desglosará cada ingrediente y te preguntará si algo es ambiguo.',
+                    'Coach Bro analizará cada ingrediente con Gemini y te preguntará si algo es ambiguo.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 12,
+                      fontSize: 12.5,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -261,51 +263,14 @@ class _MealScanScreenState extends ConsumerState<MealScanScreen> {
               const SizedBox(height: 16),
             ],
 
-            // Feedback del Coach
+            // Feedback del Coach hablado directamente por Coach Bro
             if (state.coachFeedback.isNotEmpty) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.neonGreen.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColors.neonGreen.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.psychology_rounded,
-                      color: AppColors.neonGreen,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Feedback del Coach',
-                            style: TextStyle(
-                              color: AppColors.neonGreen,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            state.coachFeedback,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 13,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              CoachBroBanner(
+                compact: true,
+                coachMessage: CoachBroMessage(
+                  mood: CoachBroMood.thumbsUp,
+                  badge: 'COACH BRO DICE',
+                  message: state.coachFeedback,
                 ),
               ),
               const SizedBox(height: 16),

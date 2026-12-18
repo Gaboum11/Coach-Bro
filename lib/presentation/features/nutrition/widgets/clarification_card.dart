@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../domain/models/coach_bro_models.dart';
 import '../../../../domain/models/nutrition_models.dart';
+import '../../../widgets/coach_bro_banner.dart';
 
-/// Paso 2 (Human-in-the-Loop): Tarjeta interactiva que muestra las preguntas
-/// de aclaración de Gemini con chips de respuesta rápida + campo de texto libre.
+/// Paso 2 (Human-in-the-Loop): Tarjeta interactiva donde Coach Bro hace las
+/// preguntas de aclaración de Gemini con chips rápidos + campo de texto libre.
 class ClarificationCard extends StatefulWidget {
   const ClarificationCard({
     super.key,
@@ -72,28 +74,36 @@ class _ClarificationCardState extends State<ClarificationCard> {
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.auto_awesome_rounded,
-                color: AppColors.athleticAmber,
-                size: 20,
+              CoachBroAvatar(
+                mood: CoachBroMood.nutrition,
+                size: 52,
+                accentColor: AppColors.athleticAmber,
               ),
-              SizedBox(width: 8),
+              SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  'Aclaración rápida para macros exactos',
-                  style: TextStyle(
-                    color: AppColors.athleticAmber,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '¡Ojo, bro! Confírmame esto',
+                      style: TextStyle(
+                        color: AppColors.athleticAmber,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Respondeme rápido para clavarte los macros exactos de los ingredientes dudosos:',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Gemini detectó ingredientes con confianza media/baja. Responde para recalcular con mayor precisión:',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 12),
           for (final q in questions) ...[

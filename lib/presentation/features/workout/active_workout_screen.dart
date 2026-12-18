@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/unit_converter.dart';
+import '../../../domain/models/coach_bro_models.dart';
+import '../../providers/coach_bro_providers.dart';
 import '../../providers/workout_providers.dart';
+import '../../widgets/coach_bro_banner.dart';
+import '../../widgets/coach_bro_celebration_dialog.dart';
 import '../../widgets/floating_rest_timer.dart';
 import 'widgets/exercise_logger_card.dart';
 
@@ -29,6 +33,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(activeWorkoutProvider);
     final notifier = ref.read(activeWorkoutProvider.notifier);
+    final coachInteraction = ref.watch(coachBroInteractionProvider);
 
     if (state.isLoading) {
       return const Scaffold(
@@ -54,6 +59,15 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     final progress = state.totalSetsCount == 0
         ? 0.0
         : state.completedSetsCount / state.totalSetsCount;
+
+    final coachMessage = CoachBroDialogueEngine.forActiveWorkout(
+      day: day,
+      completedSets: state.completedSetsCount,
+      totalSets: state.totalSetsCount,
+      cardioCompleted: state.cardioCompleted,
+      lastSwitchedVariantName: coachInteraction.lastSwitchedVariantName,
+      tapCycle: coachInteraction.workoutTapCount,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -127,8 +141,16 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
               children: [
+                CoachBroBanner(
+                  coachMessage: coachMessage,
+                  compact: true,
+                  onPoke: () => ref
+                      .read(coachBroInteractionProvider.notifier)
+                      .pokeWorkout(),
+                ),
+                const SizedBox(height: 14),
                 for (final exercise in day.exercises) ...[
                   ExerciseLoggerCard(
                     exercise: exercise,
@@ -137,8 +159,12 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                     sets: state.setsByExercise[exercise.id] ?? const [],
                     history: state.historyByExercise[exercise.id],
                     exerciseNote: state.notesByExercise[exercise.id] ?? '',
-                    onVariantChanged: (variant) =>
-                        notifier.selectVariant(exercise, variant),
+                    onVariantChanged: (variant) {
+                      notifier.selectVariant(exercise, variant);
+                      ref
+                          .read(coachBroInteractionProvider.notifier)
+                          .announceVariantSwitch(variant?.name);
+                    },
                     onSetUpdated: ({
                       required setNumber,
                       weight,
@@ -239,13 +265,18 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
 
   Future<void> _confirmFinishWorkout(BuildContext context) async {
     final state = ref.read(activeWorkoutProvider);
+    final routineTitle = state.routineDay?.title ?? 'tu sesión';
+    final completedSets = state.completedSetsCount;
+    final totalSets = state.totalSetsCount;
+    final cardioDone = state.cardioCompleted;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('¿Finalizar sesión?'),
         content: Text(
-          'Registraste ${state.completedSetsCount} de ${state.totalSetsCount} series. Todo queda guardado offline en SQLite para tu referencia histórica y PRs.',
+          'Registraste $completedSets de $totalSets series. Todo queda guardado offline en SQLite para tu referencia histórica y PRs.',
         ),
         actions: [
           TextButton(
@@ -262,12 +293,21 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
 
     if (confirmed != true || !context.mounted) return;
     await ref.read(activeWorkoutProvider.notifier).finishWorkout();
+    ref.read(coachBroInteractionProvider.notifier).announceVariantSwitch(null);
+
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('¡Entrenamiento guardado! Sobrecarga progresiva registrada.'),
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CoachBroCelebrationDialog(
+        routineTitle: routineTitle,
+        completedSets: completedSets,
+        totalSets: totalSets,
+        cardioCompleted: cardioDone,
       ),
     );
+
+    if (!context.mounted) return;
     Navigator.of(context).pop();
   }
 }
