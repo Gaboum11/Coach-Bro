@@ -13,7 +13,13 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
   @override
   Future<List<RoutineDay>> getRoutineDays() async {
     final db = await _appDatabase.database;
-    final dayRows = await db.query('routine_days', orderBy: 'day_number ASC');
+    final activeTemplateId = await _appDatabase.getActiveRoutineTemplateId();
+    final dayRows = await db.query(
+      'routine_days',
+      where: 'template_id = ?',
+      whereArgs: [activeTemplateId],
+      orderBy: 'day_number ASC',
+    );
     final exRows = await db.query(
       'routine_exercises',
       orderBy: 'routine_day_id ASC, order_index ASC',

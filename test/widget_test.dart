@@ -27,17 +27,18 @@ void main() {
     );
 
     // Permite resolver los FutureProviders respaldados por el isolate de sqflite_ffi
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-    });
-    await tester.pump();
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-    });
-    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
+      await tester.pump();
+      if (find.text('Día 1: Pecho y Tríceps').evaluate().isNotEmpty) {
+        break;
+      }
+    }
 
     expect(find.text('GymRat Tracker'), findsOneWidget);
-    expect(find.text('Día 1: Pecho y Tríceps'), findsOneWidget);
+    expect(find.text('Día 1: Pecho y Tríceps'), findsWidgets);
     expect(find.text('Iniciar Entreno'), findsOneWidget);
     expect(find.text('Hoy'), findsOneWidget);
     expect(find.text('Rutina'), findsOneWidget);

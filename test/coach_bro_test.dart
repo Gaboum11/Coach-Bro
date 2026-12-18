@@ -153,35 +153,51 @@ void main() {
   test('CoachBroExerciseArt maps all routine exercise categories accurately', () {
     expect(
       CoachBroExerciseArt.assetForExercise('Press de Banca (Barra/Mancuernas)'),
-      'assets/coach_bro/exercises/ex_bench.png',
+      'assets/coach_bro/exercises/ex_bench_press.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Press Inclinado con Mancuernas'),
+      'assets/coach_bro/exercises/ex_incline_press.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Fondos en Paralelas (o máquina)'),
+      'assets/coach_bro/exercises/ex_dips.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Aperturas en Peck Deck / Polea'),
+      'assets/coach_bro/exercises/ex_peck_deck.png',
     );
     expect(
       CoachBroExerciseArt.assetForExercise('Jalón al Pecho (agarre ancho)'),
-      'assets/coach_bro/exercises/ex_pulldown.png',
+      'assets/coach_bro/exercises/ex_lat_pulldown.png',
     );
     expect(
       CoachBroExerciseArt.assetForExercise('Remo con Barra o Remo Inclinado'),
-      'assets/coach_bro/exercises/ex_row.png',
+      'assets/coach_bro/exercises/ex_barbell_row.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Remo con Mancuerna a una mano'),
+      'assets/coach_bro/exercises/ex_dumbbell_row.png',
     );
     expect(
       CoachBroExerciseArt.assetForExercise('Curl de Bíceps con Barra Z'),
-      'assets/coach_bro/exercises/ex_arms.png',
+      'assets/coach_bro/exercises/ex_bicep_curl.png',
     );
     expect(
       CoachBroExerciseArt.assetForExercise('Sentadilla Copa (Goblet)'),
-      'assets/coach_bro/exercises/ex_squat.png',
+      'assets/coach_bro/exercises/ex_goblet_squat.png',
     );
     expect(
       CoachBroExerciseArt.assetForExercise('Peso Muerto Rumano'),
-      'assets/coach_bro/exercises/ex_deadlift.png',
+      'assets/coach_bro/exercises/ex_rdl.png',
     );
     expect(
       CoachBroExerciseArt.assetForExercise('Press Militar (barra o mancuernas)'),
-      'assets/coach_bro/exercises/ex_shoulders.png',
+      'assets/coach_bro/exercises/ex_military_press.png',
     );
     expect(
       CoachBroExerciseArt.assetForExercise('Circuito Core (3 vueltas): Plancha'),
-      'assets/coach_bro/exercises/ex_core.png',
+      'assets/coach_bro/exercises/ex_core_circuit.png',
     );
   });
 

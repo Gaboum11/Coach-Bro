@@ -19,6 +19,7 @@ import '../../widgets/coach_bro_welcome_sheet.dart';
 import '../../widgets/gymbro_checkin_modal.dart';
 import '../../widgets/gymbro_day_sync_modal.dart';
 import '../../widgets/gymbro_preworkout_modal.dart';
+import '../../widgets/gymbro_routine_switcher_modal.dart';
 import '../../widgets/section_header.dart';
 import '../nutrition/meal_scan_sheet.dart';
 import '../workout/active_workout_screen.dart';
@@ -212,12 +213,33 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
             const SizedBox(height: 20),
 
-            // 3. Selector horizontal de días ("Categorías" estilo Pinterest)
+            // 3. Selector horizontal de días + botón Cambiar / Analizar rutina
             SectionHeader(
-              title: 'Tu Plan de 5 Días',
+              title: ref.watch(activeRoutineTemplateProvider).asData?.value.name ??
+                  'Tu Rutina',
               trailing: TextButton(
-                onPressed: () => widget.onNavigateToTab(1),
-                child: const Text('Ver todo'),
+                onPressed: () {
+                  final days = daysAsync.asData?.value;
+                  if (days == null) {
+                    widget.onNavigateToTab(1);
+                    return;
+                  }
+                  final activeId =
+                      ref.read(activeRoutineTemplateProvider).asData?.value.id ??
+                      'recomp_5d';
+                  GymBroRoutineSwitcherModal.show(
+                    context,
+                    activeTemplateId: activeId,
+                    currentDays: days,
+                    onSelectTemplate: (template) {
+                      setState(() => _selectedPreviewDayId = null);
+                      ref
+                          .read(routineDaySyncControllerProvider)
+                          .switchRoutineTemplate(template);
+                    },
+                  );
+                },
+                child: const Text('Cambiar / Analizar'),
               ),
             ),
             const SizedBox(height: 10),

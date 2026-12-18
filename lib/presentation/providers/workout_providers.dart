@@ -5,10 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/unit_converter.dart';
+import '../../data/database/routine_templates.dart';
 import '../../domain/models/workout_models.dart';
 import 'database_provider.dart';
 
 const String kSyncedRoutineDayKey = 'synced_routine_day_number';
+
+final activeRoutineTemplateProvider = FutureProvider<RoutineTemplate>((
+  ref,
+) async {
+  final id = await ref.watch(appDatabaseProvider).getActiveRoutineTemplateId();
+  return routineTemplateById(id);
+});
 
 final routineDaysProvider = FutureProvider<List<RoutineDay>>((ref) async {
   return ref.watch(workoutRepositoryProvider).getRoutineDays();
@@ -16,10 +24,10 @@ final routineDaysProvider = FutureProvider<List<RoutineDay>>((ref) async {
 
 final recommendedRoutineDayProvider = FutureProvider<RoutineDay>((ref) async {
   final db = ref.watch(appDatabaseProvider);
+  final days = await ref.watch(routineDaysProvider.future);
   final syncedRaw = await db.getSetting(kSyncedRoutineDayKey);
   final syncedDayNum = int.tryParse(syncedRaw ?? '');
-  if (syncedDayNum != null && syncedDayNum >= 1 && syncedDayNum <= 5) {
-    final days = await ref.watch(workoutRepositoryProvider).getRoutineDays();
+  if (syncedDayNum != null && syncedDayNum >= 1 && syncedDayNum <= days.length) {
     for (final d in days) {
       if (d.dayNumber == syncedDayNum) return d;
     }
@@ -31,13 +39,23 @@ class RoutineDaySyncController {
   RoutineDaySyncController(this._ref);
   final Ref _ref;
 
-  /// Sincroniza el día actual de la rutina (1..5) para que Hoy, GymBro y el
+  /// Sincroniza el día actual de la rutina (1..N) para que Hoy, GymBro y el
   /// acceso rápido apunten al día que el usuario va a entrenar hoy.
   Future<void> setTodayRoutineDay(int dayNumber) async {
-    final clamped = dayNumber.clamp(1, 5);
+    final days = await _ref.read(workoutRepositoryProvider).getRoutineDays();
+    final maxDays = days.isEmpty ? 5 : days.length;
+    final clamped = dayNumber.clamp(1, maxDays);
     await _ref
         .read(appDatabaseProvider)
         .setSetting(kSyncedRoutineDayKey, '$clamped');
+    _ref.invalidate(recommendedRoutineDayProvider);
+  }
+
+  /// Cambia la rutina activa (preservando todo el historial y PRs previos).
+  Future<void> switchRoutineTemplate(RoutineTemplate template) async {
+    await _ref.read(appDatabaseProvider).switchRoutineTemplate(template);
+    _ref.invalidate(activeRoutineTemplateProvider);
+    _ref.invalidate(routineDaysProvider);
     _ref.invalidate(recommendedRoutineDayProvider);
   }
 }
@@ -569,7 +587,9 @@ class ActiveWorkoutNotifier extends Notifier<ActiveWorkoutState> {
     }
 
     await ref.read(workoutRepositoryProvider).completeWorkoutSession(session.id);
-    final nextDayNumber = (day.dayNumber % 5) + 1;
+    final activeDays = await ref.read(workoutRepositoryProvider).getRoutineDays();
+    final totalDays = activeDays.isEmpty ? 5 : activeDays.length;
+    final nextDayNumber = (day.dayNumber % totalDays) + 1;
     await ref
         .read(appDatabaseProvider)
         .setSetting(kSyncedRoutineDayKey, '$nextDayNumber');

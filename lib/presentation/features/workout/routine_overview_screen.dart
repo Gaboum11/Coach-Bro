@@ -9,20 +9,23 @@ import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/gymbro_day_sync_modal.dart';
 import '../../widgets/gymbro_preworkout_modal.dart';
+import '../../widgets/gymbro_routine_switcher_modal.dart';
 import 'active_workout_screen.dart';
 
 /// Pantalla de Rutina ("Plan Diario") inspirada en el timeline minimalista
-/// de la referencia de Pinterest: franja semanal superior + timeline de 5 días.
+/// de la referencia de Pinterest: franja semanal superior + timeline de días.
 class RoutineOverviewScreen extends ConsumerWidget {
   const RoutineOverviewScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final activeTemplateAsync = ref.watch(activeRoutineTemplateProvider);
     final daysAsync = ref.watch(routineDaysProvider);
     final recommendedAsync = ref.watch(recommendedRoutineDayProvider);
     final activeState = ref.watch(activeWorkoutProvider);
     final coachInteraction = ref.watch(coachBroInteractionProvider);
 
+    final activeTemplate = activeTemplateAsync.asData?.value;
     final coachMessage = CoachBroDialogueEngine.forRoutineOverview(
       recommendedDay: recommendedAsync.asData?.value,
       hasActiveSession: activeState.hasActiveSession,
@@ -31,9 +34,26 @@ class RoutineOverviewScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Plan de 5 Días'),
+        title: Text(activeTemplate?.name ?? 'Tu Rutina'),
         actions: [
-          if (daysAsync.asData?.value != null)
+          if (daysAsync.asData?.value != null) ...[
+            IconButton(
+              tooltip: 'Cambiar o analizar rutina',
+              onPressed: () {
+                final days = daysAsync.asData!.value;
+                GymBroRoutineSwitcherModal.show(
+                  context,
+                  activeTemplateId: activeTemplate?.id ?? 'recomp_5d',
+                  currentDays: days,
+                  onSelectTemplate: (template) {
+                    ref
+                        .read(routineDaySyncControllerProvider)
+                        .switchRoutineTemplate(template);
+                  },
+                );
+              },
+              icon: const Icon(Icons.tune_rounded),
+            ),
             TextButton.icon(
               onPressed: () {
                 final days = daysAsync.asData!.value;
@@ -54,6 +74,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
                 'Día ${recommendedAsync.asData?.value.dayNumber ?? 1}',
               ),
             ),
+          ],
           if (activeState.hasActiveSession)
             Padding(
               padding: const EdgeInsets.only(right: 14),

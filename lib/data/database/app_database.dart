@@ -6,12 +6,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/date_utils.dart';
 import 'routine_seed_data.dart';
+import 'routine_templates.dart';
 
 class AppDatabase {
   AppDatabase({this.customPath});
 
   static const String dbName = 'gymrat_tracker.db';
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   final String? customPath;
   Database? _database;
@@ -49,8 +50,107 @@ class AppDatabase {
         if (oldVersion < 2) {
           await _createSettingsTable(db);
         }
+        if (oldVersion < 3) {
+          await _migrateRoutineDaysToTemplates(db);
+        }
       },
     );
+  }
+
+  Future<void> _migrateRoutineDaysToTemplates(Database db) async {
+    await db.execute('PRAGMA foreign_keys = OFF');
+    await db.transaction((txn) async {
+      await txn.execute('''
+        CREATE TABLE routine_days_v3 (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          template_id TEXT NOT NULL DEFAULT '$kDefaultRoutineTemplateId',
+          day_number INTEGER NOT NULL,
+          title TEXT NOT NULL,
+          focus TEXT NOT NULL,
+          cardio_finisher TEXT,
+          UNIQUE(template_id, day_number)
+        )
+      ''');
+      await txn.execute('''
+        INSERT INTO routine_days_v3 (id, template_id, day_number, title, focus, cardio_finisher)
+        SELECT id, '$kDefaultRoutineTemplateId', day_number, title, focus, cardio_finisher
+        FROM routine_days
+      ''');
+      await txn.execute('DROP TABLE routine_days');
+      await txn.execute('ALTER TABLE routine_days_v3 RENAME TO routine_days');
+    });
+    await db.execute('PRAGMA foreign_keys = ON');
+  }
+
+  Future<String> getActiveRoutineTemplateId() async {
+    final stored = await getSetting(kActiveRoutineTemplateKey);
+    if (stored == null || stored.isEmpty) return kDefaultRoutineTemplateId;
+    return stored;
+  }
+
+  Future<void> switchRoutineTemplate(RoutineTemplate template) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final existing = await txn.query(
+        'routine_days',
+        columns: ['id'],
+        where: 'template_id = ?',
+        whereArgs: [template.id],
+        limit: 1,
+      );
+      if (existing.isEmpty) {
+        await _insertTemplateDays(txn, template.id, template.days);
+      }
+      await txn.insert(
+        'app_settings',
+        {'key': kActiveRoutineTemplateKey, 'value': template.id},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await txn.insert(
+        'app_settings',
+        {'key': 'synced_routine_day_number', 'value': '1'},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
+  }
+
+  Future<void> _insertTemplateDays(
+    DatabaseExecutor txn,
+    String templateId,
+    List<SeedRoutineDay> days,
+  ) async {
+    for (final day in days) {
+      final dayId = await txn.insert('routine_days', {
+        'template_id': templateId,
+        'day_number': day.dayNumber,
+        'title': day.title,
+        'focus': day.focus,
+        'cardio_finisher': day.cardioFinisher,
+      });
+
+      for (var i = 0; i < day.exercises.length; i++) {
+        final ex = day.exercises[i];
+        final exId = await txn.insert('routine_exercises', {
+          'routine_day_id': dayId,
+          'order_index': i,
+          'name': ex.name,
+          'target_sets': ex.targetSets,
+          'target_reps': ex.targetReps,
+          'rest_seconds': ex.restSeconds,
+          'technical_notes': ex.technicalNotes,
+          'is_superset': ex.isSuperset ? 1 : 0,
+          'is_drop_set_last': ex.isDropSetLast ? 1 : 0,
+        });
+
+        for (final variant in ex.variants) {
+          await txn.insert('exercise_variants', {
+            'routine_exercise_id': exId,
+            'name': variant.name,
+            'notes': variant.notes,
+          });
+        }
+      }
+    }
   }
 
   Future<void> _createSettingsTable(Database db) async {
@@ -92,10 +192,12 @@ class AppDatabase {
     await db.execute('''
       CREATE TABLE routine_days (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        day_number INTEGER NOT NULL UNIQUE,
+        template_id TEXT NOT NULL DEFAULT '$kDefaultRoutineTemplateId',
+        day_number INTEGER NOT NULL,
         title TEXT NOT NULL,
         focus TEXT NOT NULL,
-        cardio_finisher TEXT
+        cardio_finisher TEXT,
+        UNIQUE(template_id, day_number)
       )
     ''');
 

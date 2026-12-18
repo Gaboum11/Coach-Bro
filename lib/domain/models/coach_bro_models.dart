@@ -24,8 +24,8 @@ extension CoachBroMoodX on CoachBroMood {
   };
 }
 
-/// Mapea cualquier ejercicio o variante de la rutina de 5 días a su
-/// ilustración de referencia con GymBro ejecutando el movimiento.
+/// Mapea cada ejercicio y variante de la rutina 1 a 1 a su ilustración única
+/// generada con Nano Banana 3 (23 ejercicios distintos, sin repeticiones).
 class CoachBroExerciseArt {
   const CoachBroExerciseArt._();
 
@@ -38,109 +38,155 @@ class CoachBroExerciseArt {
         n.contains('rueda') ||
         n.contains('woodchopper') ||
         n.contains('abdominal') ||
-        n.contains('piernas colgado')) {
-      return 'assets/coach_bro/exercises/ex_core.png';
+        n.contains('piernas colgado') ||
+        n.contains('dead bug')) {
+      return 'assets/coach_bro/exercises/ex_core_circuit.png';
     }
 
-    // Hombros y Trapecio (revisar antes de press de pecho)
-    if (n.contains('militar') ||
-        n.contains('hombro') ||
-        n.contains('laterales') ||
+    // Hombros y Trapecio
+    if (n.contains('encogimientos') || n.contains('trapecio')) {
+      return 'assets/coach_bro/exercises/ex_shrugs.png';
+    }
+    if (n.contains('face pull') ||
         n.contains('pájaros') ||
         n.contains('pajaros') ||
-        n.contains('face pull') ||
-        n.contains('peck deck invertido') ||
-        n.contains('trapecio') ||
-        n.contains('encogimientos') ||
-        n.contains('mentón') ||
-        n.contains('menton')) {
-      return 'assets/coach_bro/exercises/ex_shoulders.png';
+        n.contains('peck deck invertido')) {
+      return 'assets/coach_bro/exercises/ex_face_pull.png';
+    }
+    if (n.contains('laterales') || n.contains('mentón') || n.contains('menton')) {
+      return 'assets/coach_bro/exercises/ex_lateral_raise.png';
+    }
+    if (n.contains('militar') || n.contains('hombro')) {
+      return 'assets/coach_bro/exercises/ex_military_press.png';
     }
 
-    // Brazos (Bíceps y Tríceps)
-    if (n.contains('curl') ||
-        n.contains('bíceps') ||
-        n.contains('biceps') ||
-        n.contains('tríceps') ||
-        n.contains('triceps') ||
-        n.contains('francés') ||
-        n.contains('frances') ||
-        n.contains('patada en polea') ||
-        n.contains('copa')) {
-      // Nota: "Sentadilla Copa" es pierna, se maneja si contiene sentadilla
-      if (!n.contains('sentadilla')) {
-        return 'assets/coach_bro/exercises/ex_arms.png';
-      }
+    // Pierna: Gemelos, Cuádriceps, Femoral, Peso Muerto, Prensa, Zancadas, Goblet, Sentadilla
+    if (n.contains('talones') || n.contains('gemelos')) {
+      return 'assets/coach_bro/exercises/ex_calf_raise.png';
     }
-
-    // Peso muerto / Cadena posterior / Femoral / Gemelos
+    if (n.contains('extensiones cuádriceps') ||
+        n.contains('extensiones cuadriceps') ||
+        n.contains('cuádriceps') ||
+        n.contains('cuadriceps')) {
+      return 'assets/coach_bro/exercises/ex_leg_extension.png';
+    }
+    if (n.contains('curl femoral') || n.contains('femoral')) {
+      return 'assets/coach_bro/exercises/ex_leg_curl.png';
+    }
     if (n.contains('peso muerto') ||
         n.contains('rumano') ||
         n.contains('buenos días') ||
         n.contains('buenos dias') ||
-        n.contains('hiperextensiones') ||
-        n.contains('femoral') ||
-        n.contains('talones') ||
-        n.contains('gemelos')) {
-      return 'assets/coach_bro/exercises/ex_deadlift.png';
+        n.contains('hiperextensiones')) {
+      return 'assets/coach_bro/exercises/ex_rdl.png';
     }
-
-    // Pierna dominante de rodilla (Sentadilla, Prensa, Zancadas, Cuádriceps)
-    if (n.contains('sentadilla') ||
-        n.contains('hack') ||
-        n.contains('prensa') ||
-        n.contains('búlgara') ||
-        n.contains('bulgara') ||
-        n.contains('zancadas') ||
-        n.contains('cuádriceps') ||
-        n.contains('cuadriceps')) {
+    if (n.contains('prensa')) {
+      return 'assets/coach_bro/exercises/ex_leg_press.png';
+    }
+    if (n.contains('zancadas') || n.contains('búlgara') || n.contains('bulgara')) {
+      return 'assets/coach_bro/exercises/ex_lunges.png';
+    }
+    if (n.contains('copa') && n.contains('sentadilla')) {
+      return 'assets/coach_bro/exercises/ex_goblet_squat.png';
+    }
+    if (n.contains('sentadilla') || n.contains('hack')) {
       return 'assets/coach_bro/exercises/ex_squat.png';
     }
 
-    // Espalda - Tracción horizontal (Remos)
+    // Brazos: Tríceps vs Bíceps
+    if (n.contains('tríceps') ||
+        n.contains('triceps') ||
+        n.contains('francés') ||
+        n.contains('frances') ||
+        n.contains('patada en polea')) {
+      return 'assets/coach_bro/exercises/ex_triceps_pushdown.png';
+    }
+    if (n.contains('curl') || n.contains('bíceps') || n.contains('biceps')) {
+      return 'assets/coach_bro/exercises/ex_bicep_curl.png';
+    }
+
+    // Espalda: Pull-over, Remo mancuerna, Remo barra/polea, Jalón/Dominadas
+    if (n.contains('pull-over') || n.contains('pullover')) {
+      return 'assets/coach_bro/exercises/ex_pullover.png';
+    }
+    if (n.contains('mancuerna') && n.contains('remo')) {
+      return 'assets/coach_bro/exercises/ex_dumbbell_row.png';
+    }
+    if (n.contains('unilateral') && n.contains('remo')) {
+      return 'assets/coach_bro/exercises/ex_dumbbell_row.png';
+    }
     if (n.contains('remo')) {
-      return 'assets/coach_bro/exercises/ex_row.png';
+      return 'assets/coach_bro/exercises/ex_barbell_row.png';
+    }
+    if (n.contains('jalón') || n.contains('jalon') || n.contains('dominadas')) {
+      return 'assets/coach_bro/exercises/ex_lat_pulldown.png';
     }
 
-    // Espalda - Tracción vertical (Jalón, Dominadas, Pull-over)
-    if (n.contains('jalón') ||
-        n.contains('jalon') ||
-        n.contains('dominadas') ||
-        n.contains('pull-over') ||
-        n.contains('pullover')) {
-      return 'assets/coach_bro/exercises/ex_pulldown.png';
+    // Pecho: Peck Deck/Aperturas, Fondos, Press Inclinado, Press de Banca
+    if (n.contains('aperturas') || n.contains('peck deck')) {
+      return 'assets/coach_bro/exercises/ex_peck_deck.png';
+    }
+    if (n.contains('fondos') || n.contains('declinado')) {
+      return 'assets/coach_bro/exercises/ex_dips.png';
+    }
+    if (n.contains('inclinado')) {
+      return 'assets/coach_bro/exercises/ex_incline_press.png';
+    }
+    if (n.contains('press') || n.contains('banca')) {
+      return 'assets/coach_bro/exercises/ex_bench_press.png';
     }
 
-    // Pecho (Press de banca, Inclinado, Fondos, Aperturas, Peck Deck)
-    if (n.contains('press') ||
-        n.contains('banca') ||
-        n.contains('fondos') ||
-        n.contains('aperturas') ||
-        n.contains('peck deck')) {
-      return 'assets/coach_bro/exercises/ex_bench.png';
-    }
-
-    return 'assets/coach_bro/exercises/ex_bench.png';
+    return 'assets/coach_bro/exercises/ex_bench_press.png';
   }
 
   static String cueForExercise(String exerciseName) {
     final asset = assetForExercise(exerciseName);
     return switch (asset) {
-      'assets/coach_bro/exercises/ex_bench.png' =>
+      'assets/coach_bro/exercises/ex_bench_press.png' =>
         'Retrae escápulas, pies firmes en el piso y controla la bajada 2-3s antes de empujar.',
-      'assets/coach_bro/exercises/ex_pulldown.png' =>
-        'Tira con los codos hacia tus costillas sin balancearte y aguanta 1s apretando el dorsal.',
-      'assets/coach_bro/exercises/ex_row.png' =>
-        'Espalda neutra, lleva el peso hacia la cadera y junta los omóplatos arriba.',
-      'assets/coach_bro/exercises/ex_arms.png' =>
-        'Codos pegados al torso sin columpiar la espalda. Prioriza el recorrido completo y el bombeo.',
+      'assets/coach_bro/exercises/ex_incline_press.png' =>
+        'Banco a 30°, codos a 45° del torso y sube controlando el pectoral superior.',
+      'assets/coach_bro/exercises/ex_dips.png' =>
+        'Inclina ligeramente el torso hacia adelante y baja controlado sin forzar hombros.',
+      'assets/coach_bro/exercises/ex_peck_deck.png' =>
+        'Pecho alto, ligera flexión de codos y aprieta 1 segundo al juntar al frente.',
+      'assets/coach_bro/exercises/ex_triceps_pushdown.png' =>
+        'Codos pegados a las costillas sin balancear el torso; extiende completo abajo.',
+      'assets/coach_bro/exercises/ex_lat_pulldown.png' =>
+        'Deprime escápulas primero y lleva los codos hacia tus costillas sin balancearte.',
+      'assets/coach_bro/exercises/ex_barbell_row.png' =>
+        'Espalda neutra a 45°, tira hacia la cadera y junta los omóplatos arriba.',
+      'assets/coach_bro/exercises/ex_dumbbell_row.png' =>
+        'Apoyo firme en el banco, tira hacia la cadera y haz pausa de 1 segundo arriba.',
+      'assets/coach_bro/exercises/ex_pullover.png' =>
+        'Brazos semirrígidos, empuja con los codos hacia los bolsillos sintiendo el dorsal.',
+      'assets/coach_bro/exercises/ex_bicep_curl.png' =>
+        'Codos fijos al torso sin balanceo lumbar; controla la bajada en 2 segundos.',
       'assets/coach_bro/exercises/ex_squat.png' =>
-        'Respira profundo al core, rodillas alineadas con la punta del pie y sube con potencia.',
-      'assets/coach_bro/exercises/ex_deadlift.png' =>
-        'Empuja la cadera atrás manteniendo la espalda recta y siente el estiramiento en isquios.',
-      'assets/coach_bro/exercises/ex_shoulders.png' =>
-        'Core firme para no arquear la espalda baja. En laterales, sube controlado sin encoger trapecio.',
-      'assets/coach_bro/exercises/ex_core.png' =>
+        'Respira profundo al core, rodillas alineadas con las puntas y rompe el paralelo.',
+      'assets/coach_bro/exercises/ex_goblet_squat.png' =>
+        'Torso erguido, mancuerna pegada al pecho y baja controlado entre las rodillas.',
+      'assets/coach_bro/exercises/ex_leg_press.png' =>
+        'No despegues la zona lumbar del respaldo y evita bloquear las rodillas arriba.',
+      'assets/coach_bro/exercises/ex_rdl.png' =>
+        'Bisagra pura de cadera llevando glúteos atrás con espalda recta hasta estirar isquios.',
+      'assets/coach_bro/exercises/ex_leg_extension.png' =>
+        'Extiende completo haciendo una pausa de 1s arriba apretando el cuádriceps.',
+      'assets/coach_bro/exercises/ex_leg_curl.png' =>
+        'Cadera pegada al banco en todo momento; controla la bajada sin dejar caer el peso.',
+      'assets/coach_bro/exercises/ex_calf_raise.png' =>
+        'Pausa de 1s estirando abajo y 1s arriba para eliminar el rebote del tendón.',
+      'assets/coach_bro/exercises/ex_lunges.png' =>
+        'Pasos largos y estables, torso firme y empuja desde el talón de la pierna delantera.',
+      'assets/coach_bro/exercises/ex_military_press.png' =>
+        'Aprieta abdomen y glúteos para no arquear la espalda baja al empujar arriba.',
+      'assets/coach_bro/exercises/ex_lateral_raise.png' =>
+        'Guía con los codos en plano escapular sin encoger el trapecio.',
+      'assets/coach_bro/exercises/ex_face_pull.png' =>
+        'Lleva la cuerda hacia la frente rotando externamente los hombros al final.',
+      'assets/coach_bro/exercises/ex_shrugs.png' =>
+        'Elevación vertical limpia con pausa de 1s arriba, sin rotar los hombros.',
+      'assets/coach_bro/exercises/ex_core_circuit.png' =>
         'Aprieta abdomen y glúteos en retroversión pélvica. Calidad de tensión sobre velocidad.',
       _ => 'Mantén la técnica limpia, respira controlado y busca mejorar tu marca anterior.',
     };
