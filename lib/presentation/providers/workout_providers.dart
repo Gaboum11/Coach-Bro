@@ -6,16 +6,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/database/routine_templates.dart';
+import '../../domain/models/user_onboarding_models.dart';
 import '../../domain/models/workout_models.dart';
 import 'database_provider.dart';
+import 'nutrition_providers.dart';
+import 'progress_providers.dart';
 
 const String kSyncedRoutineDayKey = 'synced_routine_day_number';
 
 final activeRoutineTemplateProvider = FutureProvider<RoutineTemplate>((
   ref,
 ) async {
-  final id = await ref.watch(appDatabaseProvider).getActiveRoutineTemplateId();
-  return routineTemplateById(id);
+  final db = ref.watch(appDatabaseProvider);
+  final id = await db.getActiveRoutineTemplateId();
+  for (final t in kRoutineTemplates) {
+    if (t.id == id) return t;
+  }
+  final customName =
+      await db.getSetting('active_routine_template_name') ??
+      'Rutina Personalizada';
+  final customTag =
+      await db.getSetting('active_routine_template_tag') ??
+      'Adaptada a tu equipo';
+  final days = await ref.watch(workoutRepositoryProvider).getRoutineDays();
+  return RoutineTemplate(
+    id: id,
+    name: customName,
+    shortTag: customTag,
+    daysPerWeek: days.isEmpty ? 5 : days.length,
+    goalSummary: 'Plan diseñado por GymBro según tu perfil y máquinas.',
+    idealFor: 'Tu equipo y objetivo actuales.',
+    days: const [],
+  );
 });
 
 final routineDaysProvider = FutureProvider<List<RoutineDay>>((ref) async {
@@ -52,11 +74,44 @@ class RoutineDaySyncController {
   }
 
   /// Cambia la rutina activa (preservando todo el historial y PRs previos).
-  Future<void> switchRoutineTemplate(RoutineTemplate template) async {
-    await _ref.read(appDatabaseProvider).switchRoutineTemplate(template);
+  Future<void> switchRoutineTemplate(
+    RoutineTemplate template, {
+    int initialSyncedDay = 1,
+  }) async {
+    await _ref
+        .read(appDatabaseProvider)
+        .switchRoutineTemplate(template, initialSyncedDay: initialSyncedDay);
     _ref.invalidate(activeRoutineTemplateProvider);
     _ref.invalidate(routineDaysProvider);
     _ref.invalidate(recommendedRoutineDayProvider);
+  }
+
+  /// Aplica todo el plan calculado en el onboarding de GymBro:
+  /// metas nutricionales, peso inicial, perfil guardado, rutina adaptada al equipo
+  /// y día sincronizado de hoy.
+  Future<void> applyOnboardingPlan(UserOnboardingResult result) async {
+    final db = _ref.read(appDatabaseProvider);
+    await db.setSetting('user_age', '${result.age}');
+    await db.setSetting('user_height_cm', result.heightCm.toStringAsFixed(0));
+    await db.setSetting('user_sex', result.sex.name);
+    await db.setSetting('user_goal', result.goal.name);
+    await db.setSetting('user_days_per_week', '${result.daysPerWeek}');
+
+    await _ref
+        .read(nutritionControllerProvider)
+        .updateGoals(result.nutritionPlan.goals);
+    await _ref
+        .read(progressControllerProvider)
+        .logWeight(
+          value: result.weightKg,
+          unit: WeightUnit.kg,
+          notes: 'Peso inicial configurado con GymBro',
+        );
+
+    await switchRoutineTemplate(
+      result.routineResult.template,
+      initialSyncedDay: result.selectedTodayDayNumber,
+    );
   }
 }
 

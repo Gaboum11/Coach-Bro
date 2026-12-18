@@ -26,7 +26,7 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  static const _tourSeenKey = 'gymbro_tour_v2_seen';
+  static const _tourSeenKey = 'gymbro_tour_v3_seen';
   int _selectedIndex = 0;
 
   @override
@@ -43,14 +43,21 @@ class _MainShellState extends ConsumerState<MainShell> {
     final seen = await db.getSetting(_tourSeenKey);
     if (seen == '1' || !mounted) return;
     final currentDay = await ref.read(recommendedRoutineDayProvider.future);
+    final latestWeight = await ref.read(latestBodyWeightProvider.future);
     await db.setSetting(_tourSeenKey, '1');
     if (!mounted) return;
     await CoachBroWelcomeSheet.show(
       context,
       initialDayNumber: currentDay.dayNumber,
+      initialWeightKg: latestWeight?.weightKg ?? 94.0,
       barrierDismissible: false,
       onSyncDay: (dayNumber) {
         ref.read(routineDaySyncControllerProvider).setTodayRoutineDay(dayNumber);
+      },
+      onCompletePlan: (result) async {
+        await ref
+            .read(routineDaySyncControllerProvider)
+            .applyOnboardingPlan(result);
       },
     );
   }

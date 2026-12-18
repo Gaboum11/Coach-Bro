@@ -147,8 +147,15 @@ class AppDatabase {
     return stored;
   }
 
-  Future<void> switchRoutineTemplate(RoutineTemplate template) async {
+  Future<void> switchRoutineTemplate(
+    RoutineTemplate template, {
+    int initialSyncedDay = 1,
+  }) async {
     final db = await database;
+    final clampedDay = initialSyncedDay.clamp(
+      1,
+      template.days.isEmpty ? 1 : template.days.length,
+    );
     await db.transaction((txn) async {
       final existing = await txn.query(
         'routine_days',
@@ -167,7 +174,17 @@ class AppDatabase {
       );
       await txn.insert(
         'app_settings',
-        {'key': 'synced_routine_day_number', 'value': '1'},
+        {'key': 'active_routine_template_name', 'value': template.name},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await txn.insert(
+        'app_settings',
+        {'key': 'active_routine_template_tag', 'value': template.shortTag},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await txn.insert(
+        'app_settings',
+        {'key': 'synced_routine_day_number', 'value': '$clampedDay'},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     });

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymrat_tracker/core/theme/app_theme.dart';
 import 'package:gymrat_tracker/domain/models/coach_bro_models.dart';
 import 'package:gymrat_tracker/domain/models/nutrition_models.dart';
+import 'package:gymrat_tracker/domain/models/user_onboarding_models.dart';
 import 'package:gymrat_tracker/domain/models/workout_models.dart';
 import 'package:gymrat_tracker/presentation/widgets/coach_bro_banner.dart';
 import 'package:gymrat_tracker/presentation/widgets/coach_bro_celebration_dialog.dart';
@@ -100,33 +101,66 @@ void main() {
     expect(tapped, isTrue);
   });
 
-  testWidgets('CoachBroWelcomeSheet steps through all 4 onboarding cards', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: const Scaffold(body: CoachBroWelcomeSheet()),
-      ),
-    );
+  testWidgets(
+    'CoachBroWelcomeSheet steps through all 5 personalized onboarding steps',
+    (WidgetTester tester) async {
+      UserOnboardingResult? completedResult;
 
-    expect(find.text('¡Hola! Soy GymBro'), findsOneWidget);
-    await tester.tap(find.text('Continuar'));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CoachBroWelcomeSheet(
+                initialWeightKg: 94,
+                onCompletePlan: (res) async {
+                  completedResult = res;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
 
-    expect(find.text('¿Qué día haces hoy?'), findsOneWidget);
-    await tester.tap(find.text('Día 4 · Hombros y Core'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Siguiente'));
-    await tester.pumpAndSettle();
+      // Paso 1: Bienvenida
+      expect(find.text('¡Hola! Soy GymBro'), findsOneWidget);
+      await tester.tap(find.text('Diseñar mi plan'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Nutrición clara, sin fricción'), findsOneWidget);
-    await tester.tap(find.text('Siguiente'));
-    await tester.pumpAndSettle();
+      // Paso 2: Datos biométricos
+      expect(find.text('Cuéntame sobre ti'), findsOneWidget);
+      await tester.tap(find.text('4 días'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calcular mis macros'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('¡Listos para romper marcas!'), findsOneWidget);
-    expect(find.text('¡Empezar con GymBro!'), findsOneWidget);
-  });
+      // Paso 3: Objetivo + Macros en vivo
+      expect(find.text('Tu objetivo y macros'), findsOneWidget);
+      expect(find.text('TU PLAN NUTRICIONAL DIARIO'), findsOneWidget);
+      await tester.tap(find.text('Elegir mis máquinas'));
+      await tester.pumpAndSettle();
+
+      // Paso 4: Selección visual de máquinas
+      expect(find.text('¿Qué máquinas tienes?'), findsOneWidget);
+      await tester.tap(find.text('Solo mancuernas'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Generar mi rutina'));
+      await tester.tap(find.text('Generar mi rutina'));
+      await tester.pumpAndSettle();
+
+      // Paso 5: Plan listo + sincronización
+      expect(find.text('¡Tu plan está listo!'), findsOneWidget);
+      await tester.ensureVisible(find.text('¡Activar mi plan!'));
+      await tester.tap(find.text('¡Activar mi plan!'));
+      await tester.pumpAndSettle();
+
+      expect(completedResult, isNotNull);
+      expect(completedResult!.daysPerWeek, 4);
+      expect(completedResult!.routineResult.template.daysPerWeek, 4);
+      expect(completedResult!.routineResult.adaptedExercisesCount, greaterThan(0));
+      expect(completedResult!.nutritionPlan.goals.proteinGoalG, greaterThan(150));
+    },
+  );
 
   testWidgets('CoachBroCelebrationDialog displays workout summary', (
     WidgetTester tester,

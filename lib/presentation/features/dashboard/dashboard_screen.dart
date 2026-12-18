@@ -528,14 +528,33 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void _openWelcomeTour(BuildContext context) {
     final currentNum =
         ref.read(recommendedRoutineDayProvider).asData?.value.dayNumber ?? 1;
+    final currentWeight =
+        ref.read(latestBodyWeightProvider).asData?.value?.weightKg ?? 94.0;
     CoachBroWelcomeSheet.show(
       context,
       initialDayNumber: currentNum,
+      initialWeightKg: currentWeight,
       onSyncDay: (dayNumber) {
         setState(() => _selectedPreviewDayId = null);
         ref
             .read(routineDaySyncControllerProvider)
             .setTodayRoutineDay(dayNumber);
+      },
+      onCompletePlan: (result) async {
+        await ref
+            .read(routineDaySyncControllerProvider)
+            .applyOnboardingPlan(result);
+        if (!mounted) return;
+        setState(() => _selectedPreviewDayId = null);
+        ScaffoldMessenger.of(this.context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Plan actualizado: ${result.routineResult.template.name} · '
+              '${result.nutritionPlan.goals.caloriesGoal} kcal / '
+              '${result.nutritionPlan.goals.proteinGoalG.toInt()}g proteína',
+            ),
+          ),
+        );
       },
     );
   }

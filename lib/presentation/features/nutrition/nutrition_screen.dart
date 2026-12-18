@@ -14,6 +14,7 @@ import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/macro_progress_ring.dart';
 import '../../widgets/section_header.dart';
 import 'meal_scan_sheet.dart';
+import 'weekly_nutrition_history_screen.dart';
 import 'widgets/nutrition_goals_dialog.dart';
 
 class NutritionScreen extends ConsumerWidget {
@@ -29,6 +30,17 @@ class NutritionScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Nutrición IA'),
         actions: [
+          IconButton(
+            tooltip: 'Historial semanal de comidas',
+            icon: const Icon(Icons.calendar_view_week_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const WeeklyNutritionHistoryScreen(),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Configurar API Key de Gemini',
             icon: const Icon(Icons.key_rounded),
@@ -64,6 +76,7 @@ class NutritionScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(dailyNutritionProvider);
+              ref.invalidate(weeklyNutritionHistoryProvider);
               ref.invalidate(frequentFoodsProvider);
             },
             child: ListView(
@@ -136,13 +149,36 @@ class NutritionScreen extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: () => _openScanner(context),
-                            icon: const Icon(Icons.camera_alt_rounded),
-                            label: const Text('Escanear Comida'),
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: ElevatedButton.icon(
+                                onPressed: () => _openScanner(context),
+                                icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                                label: const Text('Escanear Comida'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const WeeklyNutritionHistoryScreen(),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.calendar_view_week_rounded,
+                                  size: 17,
+                                ),
+                                label: const Text('Semana'),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

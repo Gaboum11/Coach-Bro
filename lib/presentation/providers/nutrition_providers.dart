@@ -27,6 +27,20 @@ final dailyNutritionProvider = FutureProvider<DailyNutritionSummary>((
   return ref.watch(nutritionRepositoryProvider).getDailySummary(dateKey);
 });
 
+/// Historial de los últimos 7 días (en orden cronológico hasta hoy) desde SQLite.
+final weeklyNutritionHistoryProvider =
+    FutureProvider<List<DailyNutritionSummary>>((ref) async {
+      final repo = ref.watch(nutritionRepositoryProvider);
+      final now = DateTime.now();
+      final results = <DailyNutritionSummary>[];
+      for (var i = 6; i >= 0; i--) {
+        final date = now.subtract(Duration(days: i));
+        final key = AppDateUtils.toDateKey(date);
+        results.add(await repo.getDailySummary(key));
+      }
+      return results;
+    });
+
 final frequentFoodsProvider = FutureProvider<List<FrequentFood>>((ref) async {
   return ref.watch(nutritionRepositoryProvider).getFrequentFoods();
 });
@@ -45,6 +59,7 @@ class NutritionController {
         .read(nutritionRepositoryProvider)
         .saveMeal(meal, saveToFrequentFoods: saveToFrequent);
     _ref.invalidate(dailyNutritionProvider);
+    _ref.invalidate(weeklyNutritionHistoryProvider);
     _ref.invalidate(frequentFoodsProvider);
   }
 
@@ -66,12 +81,14 @@ class NutritionController {
   Future<void> deleteMeal(int mealId) async {
     await _ref.read(nutritionRepositoryProvider).deleteMeal(mealId);
     _ref.invalidate(dailyNutritionProvider);
+    _ref.invalidate(weeklyNutritionHistoryProvider);
   }
 
   Future<void> updateGoals(NutritionGoals goals) async {
     await _ref.read(nutritionRepositoryProvider).updateGoals(goals);
     _ref.invalidate(nutritionGoalsProvider);
     _ref.invalidate(dailyNutritionProvider);
+    _ref.invalidate(weeklyNutritionHistoryProvider);
   }
 }
 
