@@ -74,7 +74,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             CoachBroAvatar(
               mood: CoachBroMood.greeting,
               size: 42,
-              accentColor: AppColors.ink,
+              accentColor: AppColors.neonGreen,
               onTap: () => _openWelcomeTour(context),
             ),
             const SizedBox(width: 12),
@@ -783,8 +783,8 @@ class _TodayHeroBlackCard extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.ink,
+                backgroundColor: AppColors.neonGreenBright,
+                foregroundColor: const Color(0xFF0F1A06),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -800,7 +800,7 @@ class _TodayHeroBlackCard extends StatelessWidget {
               label: Text(
                 isResuming ? 'Reanudar Entreno' : 'Iniciar Entreno',
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w900,
                   fontSize: 14.5,
                 ),
               ),
@@ -877,7 +877,7 @@ class _HeroRingPainter extends CustomPainter {
       ..strokeWidth = 6;
 
     final progressPaint = Paint()
-      ..color = Colors.white
+      ..color = AppColors.neonGreenBright
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
@@ -939,7 +939,9 @@ class _HeroMetric extends StatelessWidget {
             value: progress.clamp(0.05, 1.0),
             minHeight: 3.5,
             backgroundColor: Colors.white.withValues(alpha: 0.16),
-            valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+            valueColor: const AlwaysStoppedAnimation<Color>(
+              AppColors.neonGreenBright,
+            ),
           ),
         ),
       ],

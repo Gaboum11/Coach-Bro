@@ -91,7 +91,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.ink,
+                        color: AppColors.neonGreen,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(

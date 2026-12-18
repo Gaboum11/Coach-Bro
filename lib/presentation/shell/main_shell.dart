@@ -255,15 +255,15 @@ class _MinimalBottomBar extends StatelessWidget {
                   child: GestureDetector(
                     onTap: onCenterPlusTap,
                     child: Container(
-                      width: 50,
-                      height: 50,
+                      width: 52,
+                      height: 52,
                       decoration: BoxDecoration(
-                        color: AppColors.ink,
+                        color: AppColors.neonGreen,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.18),
-                            blurRadius: 12,
+                            color: AppColors.neonGreen.withValues(alpha: 0.34),
+                            blurRadius: 14,
                             offset: const Offset(0, 4),
                           ),
                         ],
@@ -316,7 +316,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.ink : AppColors.textMuted;
+    final color = selected ? AppColors.neonGreenDim : AppColors.textMuted;
     return Expanded(
       child: InkWell(
         onTap: onTap,

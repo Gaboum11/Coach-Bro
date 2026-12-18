@@ -585,7 +585,7 @@ class _SetInputRowState extends State<_SetInputRow> {
             width: 44,
             child: Checkbox(
               value: completed,
-              activeColor: AppColors.ink,
+              activeColor: AppColors.neonGreen,
               checkColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(6),

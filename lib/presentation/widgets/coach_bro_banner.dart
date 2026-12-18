@@ -145,9 +145,7 @@ class CoachBroBanner extends StatelessWidget {
   final VoidCallback? onAction;
   final bool compact;
 
-  Color get _accent => coachMessage.isHighlight
-      ? AppColors.ink
-      : AppColors.border;
+  Color get _accent => AppColors.neonGreen;
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +171,7 @@ class CoachBroBanner extends StatelessWidget {
               painter: _SpeechTailPainter(
                 fillColor: AppColors.surface,
                 borderColor: coachMessage.isHighlight
-                    ? AppColors.ink
+                    ? AppColors.neonGreen
                     : AppColors.border,
               ),
             ),
@@ -190,9 +188,9 @@ class CoachBroBanner extends StatelessWidget {
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: coachMessage.isHighlight
-                            ? AppColors.ink
+                            ? AppColors.neonGreen
                             : AppColors.border,
-                        width: coachMessage.isHighlight ? 1.4 : 1,
+                        width: coachMessage.isHighlight ? 1.6 : 1.1,
                       ),
                     ),
                     child: AnimatedSwitcher(
@@ -212,8 +210,8 @@ class CoachBroBanner extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: coachMessage.isHighlight
-                                      ? AppColors.ink
-                                      : AppColors.surfaceVariant,
+                                      ? AppColors.neonGreen
+                                      : AppColors.neonGreenSoft,
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
@@ -221,7 +219,7 @@ class CoachBroBanner extends StatelessWidget {
                                   style: TextStyle(
                                     color: coachMessage.isHighlight
                                         ? Colors.white
-                                        : AppColors.ink,
+                                        : AppColors.neonGreenDim,
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,

@@ -106,7 +106,7 @@ class _GymBroCheckInModalState extends State<GymBroCheckInModal> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.ink,
+                            color: AppColors.neonGreen,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: const Text(
@@ -268,10 +268,10 @@ class _VibeChip extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : AppColors.surface,
+          color: selected ? AppColors.neonGreen : AppColors.surface,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: selected ? AppColors.ink : AppColors.border,
+            color: selected ? AppColors.neonGreen : AppColors.border,
           ),
         ),
         child: Row(
@@ -280,7 +280,7 @@ class _VibeChip extends StatelessWidget {
             Icon(
               icon,
               size: 15,
-              color: selected ? Colors.white : AppColors.ink,
+              color: selected ? Colors.white : AppColors.neonGreenDim,
             ),
             const SizedBox(width: 6),
             Text(
