@@ -1,0 +1,244 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (GymRat Tracker — Database: gymrat-tracker-db)
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (Firebase Auth UID)
+// Fields:
+//   - ownerId: string (required, immutable, must equal userId / request.auth.uid)
+//   - proteinGoalG: number (required, 20..400) - Daily protein target in grams
+//   - caloriesGoal: int (required, 800..8000) - Daily calorie target
+//   - carbsGoalG: number (required, 0..1000) - Daily carbohydrates target in grams
+//   - fatGoalG: number (required, 10..300) - Daily fat target in grams
+//   - dailyStepsGoal: int (required, 1000..50000) - Daily step count target
+//   - updatedAt: timestamp (required) - Last profile update timestamp
+//
+// Collection: users/{userId}/meals
+// Document ID: {mealId}
+// Fields:
+//   - ownerId: string (required, immutable, must equal userId / request.auth.uid)
+//   - localId: int (required, >= 0) - Local SQLite identifier for offline sync
+//   - dateKey: string (required, regex '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') - Logical date key (YYYY-MM-DD)
+//   - mealType: string (required, enum: 'desayuno' | 'almuerzo' | 'post_entreno' | 'cena')
+//   - notes: string | null (optional, max 500 chars when string) - User notes for the meal
+//   - coachFeedback: string | null (optional, max 1000 chars when string) - Coach Bro feedback
+//   - loggedAt: timestamp (required) - When the meal was logged
+//   - totalCalories: int (required, 0..10000) - Total meal calories
+//   - totalProteinG: number (required, 0..500) - Total protein in grams
+//   - totalCarbsG: number (required, 0..1000) - Total carbohydrates in grams
+//   - totalFatG: number (required, 0..500) - Total fat in grams
+//   - items: list (required, size <= 50) - List of meal item entries
+//   - updatedAt: timestamp (required) - Last meal update timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path scoped by userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document via ownerId
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Verify ownerId matches the authenticated user on create
+    function uidUnchanged() {
+      return 'ownerId' in request.resource.data &&
+        request.resource.data.ownerId == request.auth.uid;
+    }
+
+    // Ensure ownerId is not modified on update
+    function uidNotModified() {
+      return 'ownerId' in request.resource.data &&
+        request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    // Validate that the document contains all required fields
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate an optional field that may be omitted, null, or a bounded string
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate a list with a maximum size
+    function isValidList(list, maxSize) {
+      return list is list && list.size() <= maxSize;
+    }
+
+    // Validate YYYY-MM-DD dateKey format using character classes
+    function isValidDateKey(dateKey) {
+      return dateKey is string &&
+        dateKey.size() == 10 &&
+        dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserProfile(data, userId) {
+      let requiredFields = [
+        'ownerId',
+        'proteinGoalG',
+        'caloriesGoal',
+        'carbsGoalG',
+        'fatGoalG',
+        'dailyStepsGoal',
+        'updatedAt'
+      ];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(requiredFields) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.proteinGoalG is number &&
+        data.proteinGoalG >= 20 &&
+        data.proteinGoalG <= 400 &&
+        data.caloriesGoal is int &&
+        data.caloriesGoal >= 800 &&
+        data.caloriesGoal <= 8000 &&
+        data.carbsGoalG is number &&
+        data.carbsGoalG >= 0 &&
+        data.carbsGoalG <= 1000 &&
+        data.fatGoalG is number &&
+        data.fatGoalG >= 10 &&
+        data.fatGoalG <= 300 &&
+        data.dailyStepsGoal is int &&
+        data.dailyStepsGoal >= 1000 &&
+        data.dailyStepsGoal <= 50000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMeal(data, userId) {
+      let requiredFields = [
+        'ownerId',
+        'localId',
+        'dateKey',
+        'mealType',
+        'loggedAt',
+        'totalCalories',
+        'totalProteinG',
+        'totalCarbsG',
+        'totalFatG',
+        'items',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'ownerId',
+        'localId',
+        'dateKey',
+        'mealType',
+        'notes',
+        'coachFeedback',
+        'loggedAt',
+        'totalCalories',
+        'totalProteinG',
+        'totalCarbsG',
+        'totalFatG',
+        'items',
+        'updatedAt'
+      ];
+      let allowedMealTypes = [
+        'desayuno',
+        'almuerzo',
+        'post_entreno',
+        'cena'
+      ];
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(allowedFields) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.localId is int &&
+        data.localId >= 0 &&
+        isValidDateKey(data.dateKey) &&
+        data.mealType is string &&
+        data.mealType in allowedMealTypes &&
+        isValidOptionalNullableString(data, 'notes', 500) &&
+        isValidOptionalNullableString(data, 'coachFeedback', 1000) &&
+        data.loggedAt is timestamp &&
+        data.totalCalories is int &&
+        data.totalCalories >= 0 &&
+        data.totalCalories <= 10000 &&
+        data.totalProteinG is number &&
+        data.totalProteinG >= 0 &&
+        data.totalProteinG <= 500 &&
+        data.totalCarbsG is number &&
+        data.totalCarbsG >= 0 &&
+        data.totalCarbsG <= 1000 &&
+        data.totalFatG is number &&
+        data.totalFatG >= 0 &&
+        data.totalFatG <= 500 &&
+        isValidList(data.items, 50) &&
+        data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Owner-only access to private user nutrition and step goals
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        isValidUserProfile(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+        isDocOwner() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['ownerId']) &&
+        isValidUserProfile(request.resource.data, userId);
+      allow delete: if isOwner(userId) && isDocOwner();
+
+      match /meals/{mealId} {
+        // Owner-only access to user's logged meals
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          uidUnchanged() &&
+          isValidMeal(request.resource.data, userId);
+        allow update: if isOwner(userId) &&
+          isDocOwner() &&
+          uidNotModified() &&
+          areImmutableFieldsUnchanged(['ownerId']) &&
+          isValidMeal(request.resource.data, userId);
+        allow delete: if isOwner(userId) && isDocOwner();
+      }
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

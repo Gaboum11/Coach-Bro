@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "charged-winter-vm2sj",
+    "production": "charged-winter-vm2sj"
+  }
+}

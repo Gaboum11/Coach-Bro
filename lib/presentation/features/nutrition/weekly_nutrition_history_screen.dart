@@ -40,6 +40,7 @@ class _WeeklyNutritionHistoryScreenState
   @override
   Widget build(BuildContext context) {
     final weekAsync = ref.watch(weeklyNutritionHistoryProvider);
+    final syncStatus = ref.watch(cloudSyncProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -78,10 +79,30 @@ class _WeeklyNutritionHistoryScreenState
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(weeklyNutritionHistoryProvider);
+              if (syncStatus.isSignedIn) {
+                await ref.read(cloudSyncProvider.notifier).syncNow();
+              }
             },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
               children: [
+                // 0. Respaldo en la Nube (Firebase Firestore)
+                _FirebaseSyncCard(
+                  isSignedIn: syncStatus.isSignedIn,
+                  isSyncing: syncStatus.isSyncing,
+                  userEmail: syncStatus.user?.email,
+                  syncedMealsCount: syncStatus.syncedMealsCount,
+                  errorMessage: syncStatus.errorMessage,
+                  onConnect: () => ref
+                      .read(cloudSyncProvider.notifier)
+                      .signInWithGoogleAndSync(),
+                  onSyncNow: () =>
+                      ref.read(cloudSyncProvider.notifier).syncNow(),
+                  onSignOut: () =>
+                      ref.read(cloudSyncProvider.notifier).signOut(),
+                ),
+                const SizedBox(height: 12),
+
                 // 1. Resumen Semanal
                 Container(
                   padding: const EdgeInsets.all(18),
@@ -492,3 +513,144 @@ class _HistoryMealCard extends StatelessWidget {
     );
   }
 }
+
+class _FirebaseSyncCard extends StatelessWidget {
+  const _FirebaseSyncCard({
+    required this.isSignedIn,
+    required this.isSyncing,
+    required this.userEmail,
+    required this.syncedMealsCount,
+    required this.errorMessage,
+    required this.onConnect,
+    required this.onSyncNow,
+    required this.onSignOut,
+  });
+
+  final bool isSignedIn;
+  final bool isSyncing;
+  final String? userEmail;
+  final int syncedMealsCount;
+  final String? errorMessage;
+  final VoidCallback onConnect;
+  final VoidCallback onSyncNow;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: isSignedIn
+                      ? const Color(0xFFEAF7E8)
+                      : AppColors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isSignedIn
+                      ? Icons.cloud_done_rounded
+                      : Icons.cloud_upload_outlined,
+                  size: 19,
+                  color: isSignedIn
+                      ? const Color(0xFF2E7D32)
+                      : AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isSignedIn
+                          ? 'Respaldo Firebase activo'
+                          : 'Respaldo en la nube (Firebase)',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    Text(
+                      isSignedIn
+                          ? (userEmail ?? 'Cuenta conectada') +
+                              (syncedMealsCount > 0
+                                  ? ' · $syncedMealsCount registros'
+                                  : '')
+                          : 'Guarda tus comidas semanales en Cloud Firestore.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isSyncing)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (isSignedIn) ...[
+                IconButton(
+                  tooltip: 'Sincronizar ahora',
+                  icon: const Icon(Icons.sync_rounded, size: 20),
+                  onPressed: onSyncNow,
+                ),
+                IconButton(
+                  tooltip: 'Desconectar',
+                  icon: const Icon(
+                    Icons.logout_rounded,
+                    size: 19,
+                    color: AppColors.textMuted,
+                  ),
+                  onPressed: onSignOut,
+                ),
+              ] else
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF1E2226),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    minimumSize: Size.zero,
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onPressed: onConnect,
+                  child: const Text('Conectar'),
+                ),
+            ],
+          ),
+          if (errorMessage != null && errorMessage!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              errorMessage!,
+              style: const TextStyle(color: Color(0xFFC62828), fontSize: 11.5),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+

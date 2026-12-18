@@ -1,12 +1,92 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/date_utils.dart';
+import '../../data/services/firestore_nutrition_sync_service.dart';
 import '../../data/services/gemini_nutrition_service.dart';
 import '../../domain/models/nutrition_models.dart';
 import 'database_provider.dart';
+
+final firestoreSyncServiceProvider = Provider<FirestoreNutritionSyncService>((
+  ref,
+) {
+  return const FirestoreNutritionSyncService();
+});
+
+class CloudSyncNotifier extends Notifier<CloudSyncStatus> {
+  @override
+  CloudSyncStatus build() {
+    final service = ref.watch(firestoreSyncServiceProvider);
+    return CloudSyncStatus(
+      firebaseReady: service.isFirebaseInitialized,
+      user: service.currentUser,
+    );
+  }
+
+  Future<void> signInWithGoogleAndSync() async {
+    final service = ref.read(firestoreSyncServiceProvider);
+    if (!service.isFirebaseInitialized) {
+      state = state.copyWith(
+        errorMessage: 'Firebase solo está disponible en Android/Web.',
+      );
+      return;
+    }
+    state = state.copyWith(isSyncing: true, clearError: true);
+    try {
+      final user = await service.signInWithGoogle();
+      if (user == null) {
+        state = state.copyWith(isSyncing: false);
+        return;
+      }
+      state = state.copyWith(user: user);
+      await syncNow();
+    } catch (e) {
+      state = state.copyWith(
+        isSyncing: false,
+        errorMessage: 'No se pudo iniciar sesión con Google: $e',
+      );
+    }
+  }
+
+  Future<void> syncNow() async {
+    final service = ref.read(firestoreSyncServiceProvider);
+    final user = service.currentUser;
+    if (user == null) return;
+
+    state = state.copyWith(isSyncing: true, clearError: true, user: user);
+    try {
+      final repo = ref.read(nutritionRepositoryProvider);
+      final count = await service.syncRecentMeals(repo);
+      ref.invalidate(dailyNutritionProvider);
+      ref.invalidate(weeklyNutritionHistoryProvider);
+      ref.invalidate(nutritionGoalsProvider);
+      state = state.copyWith(
+        isSyncing: false,
+        lastSyncedAt: DateTime.now(),
+        syncedMealsCount: count,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isSyncing: false,
+        errorMessage: 'Error sincronizando con Firebase: $e',
+      );
+    }
+  }
+
+  Future<void> signOut() async {
+    final service = ref.read(firestoreSyncServiceProvider);
+    await service.signOut();
+    state = state.copyWith(clearUser: true, clearError: true, isSyncing: false);
+  }
+}
+
+final cloudSyncProvider =
+    NotifierProvider<CloudSyncNotifier, CloudSyncStatus>(
+      CloudSyncNotifier.new,
+    );
 
 class SelectedNutritionDateNotifier extends Notifier<String> {
   @override
@@ -55,12 +135,32 @@ class NutritionController {
   final Ref _ref;
 
   Future<void> saveMeal(Meal meal, {bool saveToFrequent = true}) async {
-    await _ref
+    final savedId = await _ref
         .read(nutritionRepositoryProvider)
         .saveMeal(meal, saveToFrequentFoods: saveToFrequent);
     _ref.invalidate(dailyNutritionProvider);
     _ref.invalidate(weeklyNutritionHistoryProvider);
     _ref.invalidate(frequentFoodsProvider);
+
+    final sync = _ref.read(firestoreSyncServiceProvider);
+    if (sync.currentUser != null) {
+      unawaited(
+        sync
+            .pushMeal(
+              Meal(
+                id: savedId,
+                dateKey: meal.dateKey,
+                mealType: meal.mealType,
+                photoPath: meal.photoPath,
+                notes: meal.notes,
+                coachFeedback: meal.coachFeedback,
+                loggedAt: meal.loggedAt,
+                items: meal.items,
+              ),
+            )
+            .catchError((_) {}),
+      );
+    }
   }
 
   Future<void> quickAddFrequentFood({
@@ -82,6 +182,11 @@ class NutritionController {
     await _ref.read(nutritionRepositoryProvider).deleteMeal(mealId);
     _ref.invalidate(dailyNutritionProvider);
     _ref.invalidate(weeklyNutritionHistoryProvider);
+
+    final sync = _ref.read(firestoreSyncServiceProvider);
+    if (sync.currentUser != null) {
+      unawaited(sync.deleteMealByLocalId(mealId).catchError((_) {}));
+    }
   }
 
   Future<void> updateGoals(NutritionGoals goals) async {
@@ -89,6 +194,11 @@ class NutritionController {
     _ref.invalidate(nutritionGoalsProvider);
     _ref.invalidate(dailyNutritionProvider);
     _ref.invalidate(weeklyNutritionHistoryProvider);
+
+    final sync = _ref.read(firestoreSyncServiceProvider);
+    if (sync.currentUser != null) {
+      unawaited(sync.pushGoals(goals).catchError((_) {}));
+    }
   }
 }
 
