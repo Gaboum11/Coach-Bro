@@ -165,42 +165,48 @@ void main() {
   );
 
   test(
-    'NutritionPlanCalculator uses component-based TDEE without overestimating sedentary lifters',
+    'NutritionPlanCalculator follows 3-step Mifflin-St Jeor + 7700 kcal/kg pace',
     () {
-      // Hombre 94 kg, 175 cm, 24 años, 5 días de gym, vida diaria sedentaria:
-      // BMR ≈ 1919 kcal, TDEE ≈ 1919*1.15 + 235 ≈ 2442 kcal (NO 3030+)
-      final recomp = NutritionPlanCalculator.calculate(
-        age: 24,
+      // Hombre 26 años, 94 kg, 175 cm, actividad moderada (x1.55), déficit -500:
+      // TMB = 1909 kcal, TDEE = 2959 kcal, Meta = 2459 kcal, Ritmo ≈ -0.45 kg/sem
+      final plan = NutritionPlanCalculator.calculate(
+        age: 26,
         heightCm: 175,
         weightKg: 94,
         sex: UserSex.male,
         daysPerWeek: 5,
         goal: FitnessGoal.recomp,
-        activityLevel: DailyActivityLevel.sedentary,
+        activityLevel: DailyActivityLevel.moderate,
+        deficitKcal: 500,
       );
-      expect(recomp.bmr, inInclusiveRange(1900, 1940));
-      expect(recomp.tdee, inInclusiveRange(2350, 2550));
-      expect(recomp.goals.caloriesGoal, inInclusiveRange(1950, 2200));
-      expect(recomp.calorieDelta, lessThan(-250));
+      expect(plan.bmr, 1909);
+      expect(plan.tdee, 2959);
+      expect(plan.goals.caloriesGoal, 2459);
+      expect(plan.calorieDelta, -500);
+      expect(plan.estimatedWeeklyChangeKg, closeTo(-0.45, 0.02));
 
-      final cut = NutritionPlanCalculator.calculate(
-        age: 24,
+      // TMB manual personalizada (ej. 1800 kcal medidas en báscula inteligente)
+      final custom = NutritionPlanCalculator.calculate(
+        age: 26,
         heightCm: 175,
         weightKg: 94,
         sex: UserSex.male,
         daysPerWeek: 5,
         goal: FitnessGoal.cut,
-        activityLevel: DailyActivityLevel.sedentary,
+        activityLevel: DailyActivityLevel.light,
+        customBmr: 1800,
+        deficitKcal: 400,
       );
-      expect(cut.goals.caloriesGoal, lessThan(recomp.goals.caloriesGoal));
-      expect(cut.goals.caloriesGoal, inInclusiveRange(1850, 2050));
+      expect(custom.bmr, 1800);
+      expect(custom.isCustomBmr, isTrue);
+      expect(custom.tdee, 2475);
+      expect(custom.goals.caloriesGoal, 2075);
 
-      // Verificar que los macros cuadren aproximadamente con la meta calórica
       final macroKcal =
-          (cut.goals.proteinGoalG * 4) +
-          (cut.goals.carbsGoalG * 4) +
-          (cut.goals.fatGoalG * 9);
-      expect((macroKcal - cut.goals.caloriesGoal).abs(), lessThan(40));
+          (custom.goals.proteinGoalG * 4) +
+          (custom.goals.carbsGoalG * 4) +
+          (custom.goals.fatGoalG * 9);
+      expect((macroKcal - custom.goals.caloriesGoal).abs(), lessThan(40));
     },
   );
 

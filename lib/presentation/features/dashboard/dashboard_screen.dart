@@ -11,17 +11,18 @@ import '../../../domain/models/nutrition_models.dart';
 import '../../../domain/models/progress_models.dart';
 import '../../../domain/models/workout_models.dart';
 import '../../providers/coach_bro_providers.dart';
+import '../../providers/database_provider.dart';
 import '../../providers/nutrition_providers.dart';
 import '../../providers/progress_providers.dart';
 import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
-import '../../widgets/coach_bro_welcome_sheet.dart';
-import '../../widgets/gymbro_checkin_modal.dart';
 import '../../widgets/gymbro_day_sync_modal.dart';
 import '../../widgets/gymbro_preworkout_modal.dart';
 import '../../widgets/gymbro_routine_switcher_modal.dart';
+import '../../widgets/gymbro_story_cutscene.dart';
 import '../../widgets/section_header.dart';
 import '../nutrition/meal_scan_sheet.dart';
+import '../profile/profile_account_screen.dart';
 import '../workout/active_workout_screen.dart';
 
 /// Pantalla de inicio ("Hoy") inspirada en estética minimalista blanco y negro:
@@ -77,7 +78,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               mood: CoachBroMood.greeting,
               size: 42,
               accentColor: AppColors.neonGreen,
-              onTap: () => _openWelcomeTour(context),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ProfileAccountScreen(),
+                  ),
+                );
+              },
             ),
             const SizedBox(width: 12),
             Column(
@@ -525,71 +532,69 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  void _openWelcomeTour(BuildContext context) {
-    final currentNum =
-        ref.read(recommendedRoutineDayProvider).asData?.value.dayNumber ?? 1;
-    final currentWeight =
-        ref.read(latestBodyWeightProvider).asData?.value?.weightKg ?? 94.0;
-    CoachBroWelcomeSheet.show(
-      context,
-      initialDayNumber: currentNum,
-      initialWeightKg: currentWeight,
-      onSyncDay: (dayNumber) {
-        setState(() => _selectedPreviewDayId = null);
-        ref
-            .read(routineDaySyncControllerProvider)
-            .setTodayRoutineDay(dayNumber);
-      },
-      onCompletePlan: (result) async {
-        await ref
-            .read(routineDaySyncControllerProvider)
-            .applyOnboardingPlan(result);
-        if (!mounted) return;
-        setState(() => _selectedPreviewDayId = null);
-        ScaffoldMessenger.of(this.context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Plan actualizado: ${result.routineResult.template.name} · '
-              '${result.nutritionPlan.goals.caloriesGoal} kcal / '
-              '${result.nutritionPlan.goals.proteinGoalG.toInt()}g proteína',
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _openCheckInModal(
+  Future<void> _openCheckInModal(
     BuildContext context, {
     required RoutineDay? recommendedDay,
     required double remainingProteinG,
-  }) {
-    GymBroCheckInModal.show(
-      context,
-      recommendedDay: recommendedDay,
-      remainingProteinG: remainingProteinG,
-      onStartWorkout: () async {
-        final active = ref.read(activeWorkoutProvider);
-        final targetDay = active.hasActiveSession
-            ? active.routineDay
-            : recommendedDay;
-        if (targetDay == null) return;
-        if (!active.hasActiveSession) {
-          await ref
-              .read(activeWorkoutProvider.notifier)
-              .startOrResumeDay(targetDay);
-        }
-        if (context.mounted) {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const ActiveWorkoutScreen(),
-            ),
-          );
-        }
-      },
-      onOpenNutrition: () => widget.onNavigateToTab(2),
-      onOpenRoutine: () => widget.onNavigateToTab(1),
-      onOpenTour: () => _openWelcomeTour(context),
+  }) async {
+    final db = ref.read(appDatabaseProvider);
+    final savedName = (await db.getSetting('user_name'))?.trim();
+    final heroName = (savedName != null && savedName.isNotEmpty)
+        ? savedName
+        : 'crack';
+    final nutrition = ref.read(dailyNutritionProvider).asData?.value;
+    final dayTitle = recommendedDay?.title ?? 'tu rutina de hoy';
+    final calGoal = nutrition?.goals.caloriesGoal ?? 2350;
+    final calNow = nutrition?.totalCalories ?? 0;
+
+    if (!mounted) return;
+    await GymBroStoryCutscene.show(
+      this.context,
+      lines: [
+        GymBroStoryLine(
+          mood: CoachBroMood.greeting,
+          missionBadge: 'MISIÓN DE HOY',
+          text:
+              '¡Qué onda, $heroName! Hoy toca atacar $dayTitle. Cada serie suma para tu recomposición corporal.',
+        ),
+        GymBroStoryLine(
+          mood: remainingProteinG <= 0
+              ? CoachBroMood.celebrate
+              : CoachBroMood.nutrition,
+          missionBadge: 'ESTADO NUTRICIONAL',
+          text: remainingProteinG <= 0
+              ? '¡Brutal! Ya cerraste tu meta de proteína de hoy ($calNow / $calGoal kcal). ¡Ahora a romper marcas!'
+              : 'Llevas $calNow de $calGoal kcal y te faltan ${remainingProteinG.toStringAsFixed(0)}g de proteína. ¿Listo para cumplir la misión?',
+          primaryActionLabel: '¡A entrenar!',
+          onPrimaryAction: () async {
+            final active = ref.read(activeWorkoutProvider);
+            final targetDay = active.hasActiveSession
+                ? active.routineDay
+                : recommendedDay;
+            if (targetDay == null) return;
+            if (!active.hasActiveSession) {
+              await ref
+                  .read(activeWorkoutProvider.notifier)
+                  .startOrResumeDay(targetDay);
+            }
+            if (!mounted) return;
+            await Navigator.of(this.context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ActiveWorkoutScreen(),
+              ),
+            );
+          },
+          secondaryActionLabel: 'Mi Perfil',
+          onSecondaryAction: () {
+            if (!mounted) return;
+            Navigator.of(this.context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ProfileAccountScreen(),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 

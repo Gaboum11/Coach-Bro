@@ -19,6 +19,7 @@ import '../widgets/coach_bro_banner.dart';
 import '../widgets/coach_bro_welcome_sheet.dart';
 import '../widgets/floating_rest_timer.dart';
 import '../widgets/gymbro_floating_modal.dart';
+import '../widgets/gymbro_story_cutscene.dart';
 import '../widgets/gymbro_update_modal.dart';
 
 class MainShell extends ConsumerStatefulWidget {
@@ -29,7 +30,7 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  static const _tourSeenKey = 'gymbro_tour_v3_seen';
+  static const _tourSeenKey = 'gymbro_tour_v4_seen';
   int _selectedIndex = 0;
 
   @override
@@ -57,6 +58,34 @@ class _MainShellState extends ConsumerState<MainShell> {
     final latestWeight = await ref.read(latestBodyWeightProvider.future);
     await db.setSetting(_tourSeenKey, '1');
     if (!mounted) return;
+
+    // Escena RPG caricaturesca de bienvenida donde GymBro se interpone y te da tu misión
+    await GymBroStoryCutscene.show(
+      context,
+      barrierDismissible: false,
+      lines: const [
+        GymBroStoryLine(
+          mood: CoachBroMood.greeting,
+          missionBadge: 'NUEVA MISIÓN',
+          text:
+              '¡HEY, CRACK! ¡Alto ahí! Soy GymBro, tu coach de hierro y nutrición. A partir de hoy vamos a transformar tu físico juntos.',
+        ),
+        GymBroStoryLine(
+          mood: CoachBroMood.hype,
+          missionBadge: 'CAPÍTULO 1 · TU PLAN',
+          text:
+              'Tu misión es clara: bajar grasa sin sacrificar músculo, cumplir tu proteína diaria y subir cargas cada semana.',
+        ),
+        GymBroStoryLine(
+          mood: CoachBroMood.whistle,
+          missionBadge: 'CAPÍTULO 1 · TU PLAN',
+          text:
+              'Antes de entrar al gimnasio, dime tu peso, estatura y qué máquinas tienes disponibles para calcular tus calorías exactas. ¡Vamos!',
+        ),
+      ],
+    );
+    if (!mounted) return;
+
     await CoachBroWelcomeSheet.show(
       context,
       initialDayNumber: currentDay.dayNumber,
