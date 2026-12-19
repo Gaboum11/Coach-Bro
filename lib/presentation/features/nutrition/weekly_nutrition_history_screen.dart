@@ -554,7 +554,7 @@ class _FirebaseSyncCard extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: isSignedIn
-                      ? const Color(0xFFEAF7E8)
+                      ? AppColors.neonGreenSoft
                       : AppColors.surfaceVariant,
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -564,7 +564,7 @@ class _FirebaseSyncCard extends StatelessWidget {
                       : Icons.cloud_upload_outlined,
                   size: 19,
                   color: isSignedIn
-                      ? const Color(0xFF2E7D32)
+                      ? AppColors.neonGreenDim
                       : AppColors.textPrimary,
                 ),
               ),
@@ -624,7 +624,7 @@ class _FirebaseSyncCard extends StatelessWidget {
               ] else
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E2226),
+                    backgroundColor: AppColors.ink,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -645,7 +645,7 @@ class _FirebaseSyncCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               errorMessage!,
-              style: const TextStyle(color: Color(0xFFC62828), fontSize: 11.5),
+              style: const TextStyle(color: AppColors.coralRed, fontSize: 11.5),
             ),
           ],
         ],

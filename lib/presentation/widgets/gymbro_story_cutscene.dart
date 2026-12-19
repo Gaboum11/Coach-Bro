@@ -210,10 +210,10 @@ class _GymBroStoryCutsceneState extends State<GymBroStoryCutscene>
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFA3E635),
+                            color: AppColors.neonGreenBright,
                             borderRadius: BorderRadius.circular(99),
                             border: Border.all(
-                              color: const Color(0xFF1E2226),
+                              color: AppColors.ink,
                               width: 2.2,
                             ),
                             boxShadow: [
@@ -226,7 +226,7 @@ class _GymBroStoryCutsceneState extends State<GymBroStoryCutscene>
                           child: Text(
                             line.missionBadge!.toUpperCase(),
                             style: const TextStyle(
-                              color: Color(0xFF1E2226),
+                              color: AppColors.ink,
                               fontSize: 11.5,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.7,
@@ -258,8 +258,8 @@ class _GymBroStoryCutsceneState extends State<GymBroStoryCutscene>
                               shape: BoxShape.circle,
                               gradient: RadialGradient(
                                 colors: [
-                                  const Color(0xFFD9F99D).withValues(alpha: 0.5),
-                                  const Color(0xFFD9F99D).withValues(alpha: 0.0),
+                                  AppColors.neonGreenBright.withValues(alpha: 0.5),
+                                  AppColors.neonGreenBright.withValues(alpha: 0.0),
                                 ],
                               ),
                             ),
@@ -287,12 +287,12 @@ class _GymBroStoryCutsceneState extends State<GymBroStoryCutscene>
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(24),
                                 border: Border.all(
-                                  color: const Color(0xFF1E2226),
+                                  color: AppColors.ink,
                                   width: 3,
                                 ),
                                 boxShadow: const [
                                   BoxShadow(
-                                    color: Color(0xFF1E2226),
+                                    color: AppColors.ink,
                                     offset: Offset(0, 6),
                                     blurRadius: 0,
                                   ),
@@ -328,9 +328,9 @@ class _GymBroStoryCutsceneState extends State<GymBroStoryCutscene>
                                             child: OutlinedButton(
                                               style: OutlinedButton.styleFrom(
                                                 foregroundColor:
-                                                    const Color(0xFF1E2226),
+                                                    AppColors.ink,
                                                 side: const BorderSide(
-                                                  color: Color(0xFF1E2226),
+                                                  color: AppColors.ink,
                                                   width: 2,
                                                 ),
                                                 shape: RoundedRectangleBorder(
@@ -361,7 +361,7 @@ class _GymBroStoryCutsceneState extends State<GymBroStoryCutscene>
                                           child: FilledButton(
                                             style: FilledButton.styleFrom(
                                               backgroundColor:
-                                                  const Color(0xFF1E2226),
+                                                  AppColors.ink,
                                               foregroundColor: Colors.white,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
@@ -422,7 +422,7 @@ class _GymBroStoryCutsceneState extends State<GymBroStoryCutscene>
                                               const Icon(
                                                 Icons.arrow_drop_down_circle_rounded,
                                                 size: 18,
-                                                color: Color(0xFF1E2226),
+                                                color: AppColors.ink,
                                               ),
                                             ],
                                           ),
@@ -444,17 +444,17 @@ class _GymBroStoryCutsceneState extends State<GymBroStoryCutscene>
                                   vertical: 5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF1E2226),
+                                  color: AppColors.ink,
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
-                                    color: const Color(0xFFA3E635),
+                                    color: AppColors.neonGreenBright,
                                     width: 2,
                                   ),
                                 ),
                                 child: Text(
                                   line.speakerTag,
                                   style: const TextStyle(
-                                    color: Color(0xFFA3E635),
+                                    color: AppColors.neonGreenBright,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 0.7,

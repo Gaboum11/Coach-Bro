@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
+
 /// Muestra un modal flotante estilo iOS/editorial moderno:
 /// fondo suavemente difuminado (`BackdropFilter`), tarjeta blanca flotante
 /// con bordes redondeados de 32px en las 4 esquinas y animación suave.
@@ -101,7 +103,7 @@ class GymBroStage extends StatelessWidget {
     super.key,
     required this.child,
     this.size = 152,
-    this.haloColor = const Color(0xFFD9F99D),
+    this.haloColor = AppColors.neonGreenBright,
   });
 
   final Widget child;
@@ -151,7 +153,7 @@ class GymBroModalPrimaryButton extends StatelessWidget {
       height: 52,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF1E2226),
+          backgroundColor: AppColors.ink,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(

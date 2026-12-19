@@ -142,7 +142,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                 height: 7,
                 decoration: BoxDecoration(
                   color: i <= _step
-                      ? const Color(0xFF1E2226)
+                      ? AppColors.ink
                       : AppColors.border,
                   borderRadius: BorderRadius.circular(99),
                 ),
@@ -413,8 +413,8 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                   ),
                   decoration: BoxDecoration(
                     color: _activityLevel == level
-                        ? const Color(0xFF1E2226)
-                        : const Color(0xFFF3F4F6),
+                        ? AppColors.ink
+                        : AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -500,8 +500,8 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                 ),
                 decoration: BoxDecoration(
                   color: _goal == g
-                      ? const Color(0xFF1E2226)
-                      : const Color(0xFFF3F4F6),
+                      ? AppColors.ink
+                      : AppColors.surfaceVariant,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -553,7 +553,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF7F8FA),
+            color: AppColors.surfaceVariant,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
           ),
@@ -709,11 +709,11 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                 duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: selected ? const Color(0xFFF3F6F0) : Colors.white,
+                  color: selected ? AppColors.neonGreenSoft : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: selected
-                        ? const Color(0xFF1E2226)
+                        ? AppColors.ink
                         : AppColors.border,
                     width: selected ? 1.8 : 1,
                   ),
@@ -745,7 +745,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                                   : Icons.radio_button_unchecked_rounded,
                               size: 18,
                               color: selected
-                                  ? const Color(0xFF1E2226)
+                                  ? AppColors.ink
                                   : AppColors.textMuted,
                             ),
                           ),
@@ -818,7 +818,7 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E2226),
+            color: AppColors.ink,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -887,8 +887,8 @@ class _CoachBroWelcomeSheetState extends State<CoachBroWelcomeSheet> {
                   ),
                   decoration: BoxDecoration(
                     color: currentSelected == day.dayNumber
-                        ? const Color(0xFF1E2226)
-                        : const Color(0xFFF3F4F6),
+                        ? AppColors.ink
+                        : AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(11),
                   ),
                   child: Text(
@@ -934,7 +934,7 @@ class _SelectPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF1E2226) : const Color(0xFFF3F4F6),
+          color: selected ? AppColors.ink : AppColors.surfaceVariant,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -968,7 +968,7 @@ class _MetricStepperTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F8FA),
+        color: AppColors.surfaceVariant,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
@@ -1090,7 +1090,7 @@ class _MiniActionChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFFF3F4F6),
+          color: AppColors.surfaceVariant,
           borderRadius: BorderRadius.circular(99),
         ),
         child: Text(

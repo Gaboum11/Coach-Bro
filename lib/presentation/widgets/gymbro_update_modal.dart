@@ -136,7 +136,7 @@ class _GymBroUpdateModalState extends State<GymBroUpdateModal> {
           constraints: const BoxConstraints(maxHeight: 150),
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
-            color: const Color(0xFFF7F8FA),
+            color: AppColors.surfaceVariant,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
           ),
@@ -160,7 +160,7 @@ class _GymBroUpdateModalState extends State<GymBroUpdateModal> {
               value: _progress > 0 ? _progress : null,
               minHeight: 7,
               backgroundColor: AppColors.surfaceVariant,
-              color: const Color(0xFF1E2226),
+              color: AppColors.ink,
             ),
           ),
           const SizedBox(height: 6),
@@ -182,7 +182,7 @@ class _GymBroUpdateModalState extends State<GymBroUpdateModal> {
             _errorMessage!,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Color(0xFFC62828),
+              color: AppColors.coralRed,
               fontSize: 12,
               height: 1.35,
             ),

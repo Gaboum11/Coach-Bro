@@ -257,7 +257,7 @@ class _ProfileAccountScreenState extends ConsumerState<ProfileAccountScreen> {
                           width: double.infinity,
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF1E2226),
+                              backgroundColor: AppColors.ink,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -276,7 +276,7 @@ class _ProfileAccountScreenState extends ConsumerState<ProfileAccountScreen> {
                         Text(
                           syncStatus.errorMessage!,
                           style: const TextStyle(
-                            color: Color(0xFFC62828),
+                            color: AppColors.coralRed,
                             fontSize: 11.5,
                           ),
                         ),
@@ -443,7 +443,7 @@ class _ProfileAccountScreenState extends ConsumerState<ProfileAccountScreen> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: _activityLevel == level
-                                      ? const Color(0xFF1E2226)
+                                      ? AppColors.ink
                                       : AppColors.surfaceVariant,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -545,7 +545,7 @@ class _ProfileAccountScreenState extends ConsumerState<ProfileAccountScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E2226),
+                    color: AppColors.ink,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Column(
@@ -554,7 +554,7 @@ class _ProfileAccountScreenState extends ConsumerState<ProfileAccountScreen> {
                       const Text(
                         'TU CÁLCULO NUTRICIONAL (3 PASOS)',
                         style: TextStyle(
-                          color: Color(0xFFA3E635),
+                          color: AppColors.neonGreenBright,
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.7,
@@ -617,7 +617,7 @@ class _ProfileAccountScreenState extends ConsumerState<ProfileAccountScreen> {
                   height: 52,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF1E2226),
+                      backgroundColor: AppColors.ink,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -756,7 +756,7 @@ class _ChoicePill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF1E2226) : AppColors.surfaceVariant,
+          color: selected ? AppColors.ink : AppColors.surfaceVariant,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -859,7 +859,7 @@ class _CalcLine extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              color: highlight ? const Color(0xFFA3E635) : Colors.white,
+              color: highlight ? AppColors.neonGreenBright : Colors.white,
               fontSize: highlight ? 14.5 : 13,
               fontWeight: FontWeight.w800,
             ),
