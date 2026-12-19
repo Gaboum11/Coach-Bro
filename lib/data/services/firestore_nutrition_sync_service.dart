@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/config/firebase_options.dart';
 import '../../core/utils/date_utils.dart';
@@ -48,9 +50,11 @@ class CloudSyncStatus {
 }
 
 /// Servicio de sincronización bidireccional (Offline-First SQLite <-> Cloud Firestore)
-/// usando la base de datos nombrada Enterprise (`gymrat-tracker-db`) y Firebase Auth (Google Sign-In).
+/// usando la base de datos nombrada Enterprise (`gymrat-tracker-db`) y Google Sign-In nativo.
 class FirestoreNutritionSyncService {
   const FirestoreNutritionSyncService();
+
+  static bool _googleSignInInitialized = false;
 
   bool get isFirebaseInitialized => Firebase.apps.isNotEmpty;
 
@@ -66,16 +70,49 @@ class FirestoreNutritionSyncService {
 
   User? get currentUser => _auth?.currentUser;
 
-  /// Inicia sesión con Google usando el flujo OAuth nativo de Firebase Auth.
+  /// Inicia sesión con Google de forma nativa en Android (Credential Manager,
+  /// sin abrir Chrome ni depender de sessionStorage).
   Future<User?> signInWithGoogle() async {
     final auth = _auth;
     if (auth == null) return null;
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      if (!_googleSignInInitialized) {
+        await GoogleSignIn.instance.initialize(
+          serverClientId: DefaultFirebaseOptions.googleServerClientId,
+        );
+        _googleSignInInitialized = true;
+      }
+      try {
+        final account = await GoogleSignIn.instance.authenticate();
+        final idToken = account.authentication.idToken;
+        if (idToken == null || idToken.isEmpty) {
+          throw Exception('No se recibió el token de Google.');
+        }
+        final credential = GoogleAuthProvider.credential(idToken: idToken);
+        final userCred = await auth.signInWithCredential(credential);
+        return userCred.user;
+      } on GoogleSignInException catch (e) {
+        if (e.code == GoogleSignInExceptionCode.canceled) {
+          return null;
+        }
+        rethrow;
+      }
+    }
+
     final provider = GoogleAuthProvider()..addScope('email');
     final credential = await auth.signInWithProvider(provider);
     return credential.user;
   }
 
   Future<void> signOut() async {
+    if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        _googleSignInInitialized) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
     await _auth?.signOut();
   }
 

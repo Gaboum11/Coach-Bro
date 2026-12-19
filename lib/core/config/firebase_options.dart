@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart'
 /// Configuración de Firebase para GymRat Tracker (proyecto Starter Tier).
 class DefaultFirebaseOptions {
   static const String firestoreDatabaseId = 'gymrat-tracker-db';
+  static const String googleServerClientId =
+      '468335871384-1rrr4uhsjokbci4pluaohqd09i1mhve9.apps.googleusercontent.com';
 
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
