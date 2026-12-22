@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../data/services/rest_timer_overlay_service.dart';
 import '../../domain/models/coach_bro_models.dart';
 import '../providers/workout_providers.dart';
 import 'coach_bro_banner.dart';
@@ -126,6 +127,47 @@ class FloatingRestTimer extends ConsumerWidget {
                 const SizedBox(width: 6),
               ],
               const Spacer(),
+              if (RestTimerOverlayService.isSupported)
+                IconButton(
+                  tooltip: 'Superponer sobre otras apps',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () async {
+                    final hasPerm =
+                        await RestTimerOverlayService.hasPermission();
+                    if (!hasPerm) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Activa "Mostrar sobre otras apps" para GymRat Tracker y el timer flotará siempre al salir.',
+                            ),
+                          ),
+                        );
+                      }
+                      await RestTimerOverlayService.requestPermission();
+                      return;
+                    }
+                    await RestTimerOverlayService.startOverlay(
+                      remainingSeconds: timer.remainingSeconds,
+                      exerciseLabel: timer.exerciseLabel,
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Temporizador flotante activo sobre otras apps.',
+                          ),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.picture_in_picture_alt_rounded,
+                    color: AppColors.neonGreenBright,
+                    size: 19,
+                  ),
+                ),
               TextButton.icon(
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../data/services/app_update_service.dart';
+import '../../data/services/rest_timer_overlay_service.dart';
 import '../../domain/models/coach_bro_models.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/nutrition/meal_scan_sheet.dart';
@@ -29,18 +30,49 @@ class MainShell extends ConsumerStatefulWidget {
   ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends ConsumerState<MainShell> {
+class _MainShellState extends ConsumerState<MainShell>
+    with WidgetsBindingObserver {
   static const _tourSeenKey = 'gymbro_tour_v4_seen';
   int _selectedIndex = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Future.microtask(() async {
       await ref.read(activeWorkoutProvider.notifier).restoreActiveSessionIfAny();
       await _maybeShowFirstLaunchTour();
       await _checkForAppUpdate();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      final timer = ref.read(restTimerProvider);
+      if (timer.isActive && !timer.isPaused && timer.remainingSeconds > 0) {
+        RestTimerOverlayService.startOverlay(
+          remainingSeconds: timer.remainingSeconds,
+          exerciseLabel: timer.exerciseLabel,
+        );
+      }
+    } else if (state == AppLifecycleState.resumed) {
+      RestTimerOverlayService.stopOverlay().then((snapshot) {
+        if (!mounted || snapshot == null || !snapshot.wasRunning) return;
+        ref
+            .read(restTimerProvider.notifier)
+            .syncFromOverlay(
+              remainingSeconds: snapshot.remainingSeconds,
+              dismissed: snapshot.dismissed,
+            );
+      });
+    }
   }
 
   Future<void> _checkForAppUpdate() async {

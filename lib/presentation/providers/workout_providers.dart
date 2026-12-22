@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/database/routine_templates.dart';
+import '../../data/services/rest_timer_overlay_service.dart';
 import '../../domain/models/user_onboarding_models.dart';
 import '../../domain/models/workout_models.dart';
 import 'database_provider.dart';
@@ -245,8 +246,31 @@ class RestTimerNotifier extends Notifier<RestTimerState> {
     }
   }
 
+  void syncFromOverlay({
+    required int remainingSeconds,
+    required bool dismissed,
+  }) {
+    if (!state.isActive) return;
+    if (dismissed) {
+      dismiss();
+      return;
+    }
+    if (remainingSeconds <= 0) {
+      _timer?.cancel();
+      state = state.copyWith(
+        isActive: true,
+        isPaused: false,
+        remainingSeconds: 0,
+        justFinished: true,
+      );
+    } else {
+      start(seconds: remainingSeconds, exerciseLabel: state.exerciseLabel);
+    }
+  }
+
   void dismiss() {
     _timer?.cancel();
+    unawaited(RestTimerOverlayService.stopOverlay());
     state = RestTimerState(preferredDuration: state.preferredDuration);
   }
 }
