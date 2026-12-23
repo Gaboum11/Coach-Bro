@@ -6,6 +6,7 @@ import 'package:gymrat_tracker/domain/models/coach_bro_models.dart';
 import 'package:gymrat_tracker/domain/models/nutrition_models.dart';
 import 'package:gymrat_tracker/domain/models/user_onboarding_models.dart';
 import 'package:gymrat_tracker/domain/models/workout_models.dart';
+import 'package:gymrat_tracker/presentation/features/workout/widgets/variant_selector_sheet.dart';
 import 'package:gymrat_tracker/presentation/widgets/coach_bro_banner.dart';
 import 'package:gymrat_tracker/presentation/widgets/coach_bro_celebration_dialog.dart';
 import 'package:gymrat_tracker/presentation/widgets/coach_bro_welcome_sheet.dart';
@@ -363,5 +364,74 @@ void main() {
     expect(find.text('Press de Banca (Barra/Mancuernas)'), findsOneWidget);
     expect(find.text('Técnica clave'), findsOneWidget);
     expect(find.text('Controla la bajada 2 segundos.'), findsOneWidget);
+  });
+
+  test('CoachBroExerciseArt maps exercise variants accurately', () {
+    expect(
+      CoachBroExerciseArt.assetForExercise('Sentadilla Copa (Goblet) o Búlgara'),
+      'assets/coach_bro/exercises/ex_goblet_squat.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Sentadilla Búlgara con mancuernas'),
+      'assets/coach_bro/exercises/ex_lunges.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise(
+        'Sentadilla Sissy (talones elevados) + Curl femoral con mancuerna entre pies',
+      ),
+      'assets/coach_bro/exercises/ex_leg_extension.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Gemelos en prensa de piernas'),
+      'assets/coach_bro/exercises/ex_calf_raise.png',
+    );
+    expect(
+      CoachBroExerciseArt.assetForExercise('Peck Deck invertido'),
+      'assets/coach_bro/exercises/ex_face_pull.png',
+    );
+  });
+
+  testWidgets('VariantSelectorSheet renders illustrations for primary and variants', (
+    WidgetTester tester,
+  ) async {
+    const variant1 = ExerciseVariant(
+      id: 10,
+      routineExerciseId: 3,
+      name: 'Sentadilla Búlgara con mancuernas',
+      notes: 'Torso erguido para cuádriceps.',
+    );
+    const exercise = RoutineExercise(
+      id: 3,
+      routineDayId: 3,
+      orderIndex: 1,
+      name: 'Prensa de Piernas',
+      targetSets: 4,
+      targetReps: '12',
+      restSeconds: 90,
+      variants: [variant1],
+    );
+
+    ExerciseVariant? chosen;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: VariantSelectorSheet(
+            exercise: exercise,
+            selectedVariant: null,
+            onSelected: (v) => chosen = v,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Prensa de Piernas'), findsOneWidget);
+    expect(find.text('Sentadilla Búlgara con mancuernas'), findsOneWidget);
+    expect(find.byType(Image), findsNWidgets(2));
+
+    await tester.tap(find.text('Sentadilla Búlgara con mancuernas'));
+    await tester.pumpAndSettle();
+    expect(chosen?.id, variant1.id);
   });
 }

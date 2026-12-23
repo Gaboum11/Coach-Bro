@@ -60,14 +60,17 @@ class CoachBroExerciseArt {
       return 'assets/coach_bro/exercises/ex_military_press.png';
     }
 
-    // Pierna: Gemelos, Cuádriceps, Femoral, Peso Muerto, Prensa, Zancadas, Goblet, Sentadilla
-    if (n.contains('talones') || n.contains('gemelos')) {
+    // Pierna: Gemelos, Cuádriceps, Femoral, Peso Muerto, Prensa, Goblet, Zancadas/Búlgara, Sentadilla
+    if (n.contains('elevación de talones') ||
+        n.contains('elevacion de talones') ||
+        n.contains('gemelos')) {
       return 'assets/coach_bro/exercises/ex_calf_raise.png';
     }
     if (n.contains('extensiones cuádriceps') ||
         n.contains('extensiones cuadriceps') ||
         n.contains('cuádriceps') ||
-        n.contains('cuadriceps')) {
+        n.contains('cuadriceps') ||
+        n.contains('sissy')) {
       return 'assets/coach_bro/exercises/ex_leg_extension.png';
     }
     if (n.contains('curl femoral') || n.contains('femoral')) {
@@ -83,11 +86,12 @@ class CoachBroExerciseArt {
     if (n.contains('prensa')) {
       return 'assets/coach_bro/exercises/ex_leg_press.png';
     }
+    if ((n.contains('copa') && n.contains('sentadilla')) ||
+        n.contains('goblet')) {
+      return 'assets/coach_bro/exercises/ex_goblet_squat.png';
+    }
     if (n.contains('zancadas') || n.contains('búlgara') || n.contains('bulgara')) {
       return 'assets/coach_bro/exercises/ex_lunges.png';
-    }
-    if (n.contains('copa') && n.contains('sentadilla')) {
-      return 'assets/coach_bro/exercises/ex_goblet_squat.png';
     }
     if (n.contains('sentadilla') || n.contains('hack')) {
       return 'assets/coach_bro/exercises/ex_squat.png';

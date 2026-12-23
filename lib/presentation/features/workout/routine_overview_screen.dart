@@ -8,6 +8,7 @@ import '../../providers/coach_bro_providers.dart';
 import '../../providers/workout_providers.dart';
 import '../../widgets/coach_bro_banner.dart';
 import '../../widgets/gymbro_day_sync_modal.dart';
+import '../../widgets/gymbro_exercise_modal.dart';
 import '../../widgets/gymbro_preworkout_modal.dart';
 import '../../widgets/gymbro_routine_switcher_modal.dart';
 import 'active_workout_screen.dart';
@@ -343,51 +344,158 @@ class _TimelineRoutineItem extends StatelessWidget {
                   children: [
                     for (final ex in day.exercises) ...[
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              margin: const EdgeInsets.only(top: 6),
-                              width: 5,
-                              height: 5,
-                              decoration: const BoxDecoration(
-                                color: AppColors.ink,
-                                shape: BoxShape.circle,
+                            InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => GymBroExerciseModal.show(
+                                context,
+                                exercise: ex,
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    ex.name,
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${ex.targetSets} × ${ex.targetReps}  •  Descanso ${ex.restSeconds}s',
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  if (ex.variants.isNotEmpty)
-                                    Text(
-                                      'Variantes: ${ex.variants.map((v) => v.name).join(' / ')}',
-                                      style: const TextStyle(
-                                        color: AppColors.textMuted,
-                                        fontSize: 11,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 2,
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 42,
+                                      height: 42,
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.surface,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: AppColors.border,
+                                        ),
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(7),
+                                        child: Image.asset(
+                                          CoachBroExerciseArt.assetForExercise(
+                                            ex.name,
+                                          ),
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, _, _) => const Icon(
+                                            Icons.fitness_center_rounded,
+                                            color: AppColors.ink,
+                                            size: 20,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                ],
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            ex.name,
+                                            style: const TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${ex.targetSets} × ${ex.targetReps}  •  Descanso ${ex.restSeconds}s',
+                                            style: const TextStyle(
+                                              color: AppColors.textSecondary,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
+                            if (ex.variants.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 52),
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final variant in ex.variants)
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(10),
+                                        onTap: () => GymBroExerciseModal.show(
+                                          context,
+                                          exercise: ex,
+                                          selectedVariant: variant,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            4,
+                                            4,
+                                            8,
+                                            4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.surfaceVariant,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: AppColors.border,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Container(
+                                                width: 24,
+                                                height: 24,
+                                                padding:
+                                                    const EdgeInsets.all(2),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.surface,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Image.asset(
+                                                  CoachBroExerciseArt
+                                                      .assetForExercise(
+                                                    variant.name,
+                                                  ),
+                                                  fit: BoxFit.contain,
+                                                  errorBuilder: (_, _, _) =>
+                                                      const Icon(
+                                                    Icons
+                                                        .swap_horiz_rounded,
+                                                    size: 14,
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Flexible(
+                                                child: Text(
+                                                  variant.name,
+                                                  style: const TextStyle(
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

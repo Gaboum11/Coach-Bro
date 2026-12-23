@@ -72,6 +72,7 @@ class _ExerciseLoggerCardState extends State<ExerciseLoggerCard> {
   void _openVariantSheet() {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -112,7 +113,7 @@ class _ExerciseLoggerCardState extends State<ExerciseLoggerCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Ilustración de referencia con GymBro haciendo el ejercicio
+                // Ilustración de referencia del ejercicio o variante activa
                 GestureDetector(
                   onTap: _openExerciseDemoModal,
                   child: Stack(
@@ -125,19 +126,25 @@ class _ExerciseLoggerCardState extends State<ExerciseLoggerCard> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: AppColors.border,
-                            width: 1.2,
+                            color: usingVariant
+                                ? AppColors.neonGreen
+                                : AppColors.border,
+                            width: usingVariant ? 1.5 : 1.2,
                           ),
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.asset(
-                            exerciseAsset,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const Icon(
-                              Icons.fitness_center_rounded,
-                              color: AppColors.ink,
-                              size: 32,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            child: Image.asset(
+                              exerciseAsset,
+                              key: ValueKey<String>(exerciseAsset),
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.fitness_center_rounded,
+                                color: AppColors.ink,
+                                size: 32,
+                              ),
                             ),
                           ),
                         ),

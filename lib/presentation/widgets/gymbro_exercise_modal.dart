@@ -70,6 +70,18 @@ class GymBroExerciseModal extends StatelessWidget {
             letterSpacing: -0.4,
           ),
         ),
+        if (selectedVariant != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Variante de: ${exercise.name}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.neonGreenDim,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
         const SizedBox(height: 6),
         Text(
           '${exercise.targetSets} series × ${exercise.targetReps} reps  ·  ${exercise.restSeconds}s descanso',
@@ -86,7 +98,7 @@ class GymBroExerciseModal extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF6F7F9),
+            color: AppColors.background,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -109,7 +121,18 @@ class GymBroExerciseModal extends StatelessWidget {
                   height: 1.45,
                 ),
               ),
-              if (exercise.technicalNotes != null &&
+              if (selectedVariant?.notes != null &&
+                  selectedVariant!.notes!.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  selectedVariant!.notes!,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                    height: 1.4,
+                  ),
+                ),
+              ] else if (exercise.technicalNotes != null &&
                   exercise.technicalNotes!.trim().isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
